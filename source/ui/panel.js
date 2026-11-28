@@ -8194,11 +8194,222 @@
       if (el && el.classList && el.classList.contains('emon-iv-pinned') && fx < 12) { fx++; diag('pin animation ' + String(e.animationName).slice(0, 40)); }
     }, { capture: true, signal: life.signal });
   } catch {}
+  // ---- Evidence for "a pinned picture goes away and comes back while the AI writes" (Help > Diagnostics) ----
+  // Plain words and numbers only, never a link, a file name or chat text. Every part is wrapped, so none of it can stop the panel.
+  //  1. Black box: a short note of the page's last minutes, kept on this phone outside the page (localStorage and sessionStorage), so that a page that is
+  //     started again does not take its own evidence with it. The next page prints it at the top of its log. Nothing is sent anywhere.
+  //  2. Eyes on the pins: a pin that leaves the screen, changes size or moves by itself is noted, with what hides it (a level and a tag name, like "level 2 div").
+  //  3. Memory numbers, long stalls of the page, and the system freezing or resuming it.
+  const BOX_KEY = 'emonIvBox', BORN = Math.round(performance.timeOrigin || 0);
+  let storeLocal = false, storeSession = false;
+  const boxProbe = (st) => { try { const k = BOX_KEY + 'Probe'; st.setItem(k, '1'); const okay = st.getItem(k) === '1'; st.removeItem(k); return okay; } catch { return false; } };
+  try { storeLocal = boxProbe(window.localStorage); } catch {}
+  try { storeSession = boxProbe(window.sessionStorage); } catch {}
+  diag('storage kept by this page: local ' + (storeLocal ? 'yes' : 'no') + ', session ' + (storeSession ? 'yes' : 'no'));
+  const boxStores = () => { const a = []; try { if (storeLocal) a.push(window.localStorage); } catch {} try { if (storeSession) a.push(window.sessionStorage); } catch {} return a; };
+  try {
+    const nv = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (nv && /^[a-z_]{3,16}$/.test(String(nv.type))) diag('page opened by ' + String(nv.type).replace('_', ' ') + ', loaded in ' + Math.round(nv.domContentLoadedEventEnd || 0) + ' ms');
+  } catch {}
+  // Memory the page can see: the script heap (where the browser says), the pin pictures at full size (an upper bound), the number of parts in the page.
+  const memNow = () => {
+    const o = { h: null, l: null, p: 0, k: 0 };
+    try { const m = performance.memory; if (m && m.usedJSHeapSize > 0) { o.h = Math.round(m.usedJSHeapSize / 1048576); o.l = Math.round(m.jsHeapSizeLimit / 1048576); } } catch {}
+    try { let px = 0; document.querySelectorAll('[data-emon-pin] img').forEach((im) => { px += (im.naturalWidth || 0) * (im.naturalHeight || 0); }); o.p = Math.round(px * 4 / 1048576); } catch {}
+    try { o.k = document.getElementsByTagName('*').length; } catch {}
+    return o;
+  };
+  const memText = (o) => (o.h != null ? 'heap ' + o.h + '/' + o.l + ' MB, ' : '') + 'pin pictures ~' + o.p + ' MB, page parts ' + o.k;
+  const boxMem = [];
+  const memTick = (say) => {
+    try {
+      const o = memNow();
+      boxMem.push([Math.round(performance.now() / 1000), o.h == null ? 0 : o.h, o.l == null ? 0 : o.l, o.p, o.k]);
+      if (boxMem.length > 6) boxMem.shift();
+      if (say) diag('memory: ' + memText(o));
+    } catch {}
+  };
+  const boxClean = (x) => String(x).replace(/[^\x20-\x7e]/g, '?').slice(0, 140);
+  const boxRec = () => ({ v: 1, at: Date.now(), born: BORN, up: Math.round(performance.now() / 1000), n: pins.length, m: window.__emonIvMounts || 1, mem: boxMem.slice(), lines: DIAG.slice(-14).map(boxClean) });
+  let boxLast = 0, boxSig = '', boxLater = 0;
+  // mode 0: routine (at most every 11 s unless there is a new line), 1: after an event (at most every 0.8 s; a held-back one is done a moment later), 2: now (the page is going away)
+  const boxSave = (mode) => {
+    try {
+      const now = Date.now(), sig = DIAG.length + '|' + (DIAG[DIAG.length - 1] || '');
+      if (mode === 1 && now - boxLast < 800) { if (!boxLater) boxLater = setTimeout(() => { boxLater = 0; boxSave(2); }, 850 - (now - boxLast)); return; }
+      if (!mode && now - boxLast < 11000 && sig === boxSig) return;
+      boxLast = now; boxSig = sig;
+      const txt = JSON.stringify(boxRec());
+      if (txt.length > 6000) return;
+      for (const st of boxStores()) { try { st.setItem(BOX_KEY, txt); } catch {} }
+    } catch {}
+  };
+  offOnAbort(() => clearTimeout(boxLater));
+  const boxRead = () => {
+    let best = null;
+    for (const st of boxStores()) {
+      try {
+        const raw = st.getItem(BOX_KEY);
+        if (!raw || raw.length > 8000) continue;
+        const v = JSON.parse(raw);
+        if (v && v.v === 1 && Number.isFinite(v.at) && Number.isFinite(v.up) && Number.isFinite(v.n) && Number.isFinite(v.born) && (!best || v.at > best.at)) best = v;
+      } catch {}
+    }
+    return best;
+  };
+  // A page that is not this one (a new window, not a re-mount in the same one) left a note a little while ago: say what it saw last.
+  try {
+    const pb = boxRead(), nowMs = Date.now();
+    if (pb && pb.born !== BORN && nowMs - pb.at < 3600000 && pb.at < nowMs + 60000) {
+      diag('previous page: lived ' + Math.round(pb.up) + 's, last seen ' + Math.max(0, Math.round((nowMs - pb.at) / 1000)) + 's ago, pins ' + Math.round(pb.n) + ', mounted ' + Math.round(Number(pb.m) || 1) + ' time(s)');
+      (Array.isArray(pb.mem) ? pb.mem : []).slice(-2).forEach((m) => { if (Array.isArray(m) && m.length === 5 && m.every(Number.isFinite)) diag('previous page at ' + Math.round(m[0]) + 's: ' + memText({ h: m[1] || null, l: m[2], p: m[3], k: m[4] })); });
+      (Array.isArray(pb.lines) ? pb.lines : []).slice(-8).forEach((l) => { const x = boxClean(l); if (!/https?:|www\.|\/\//i.test(x)) diag('> ' + x); });
+    }
+  } catch {}
+  // Eyes on the pins. A finger on the screen (or one that just lifted) explains a pin that moves or changes size, so those are not noted.
+  const EYES_MAX = 20;
+  let eyesN = 0, lastTouch = -1e9;
+  const touched = () => performance.now() - lastTouch < 1500;
+  try {
+    for (const ev of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend']) document.addEventListener(ev, () => { lastTouch = performance.now(); }, { capture: true, passive: true, signal: life.signal });
+    document.addEventListener('pointermove', (e) => { if (e.buttons || e.pressure > 0) lastTouch = performance.now(); }, { capture: true, passive: true, signal: life.signal });
+  } catch {}
+  const eyes = (msg, plain) => {
+    if (eyesN >= EYES_MAX) return;
+    eyesN++;
+    try { diag(plain ? msg : msg + ', ' + memText(memNow())); } catch { diag(msg); }
+    boxSave(1);
+  };
+  // One cause often hits every pin at the same moment: the first pin gets its own line at once, the others that follow within a third of a second share one more line.
+  const burst = {}, BURST_WORDS = { left: 'left the screen too', back: 'came back too', size: 'changed size too', moved: 'moved too' };
+  const sayPin = (type, k, line) => {
+    const now = performance.now(), b = burst[type] || (burst[type] = { at: -1e9, k: 0, more: [], timer: 0 });
+    if (now - b.at > 300 || k === b.k) { b.at = now; b.k = k; b.more = []; eyes(line()); return; }
+    b.at = now;
+    if (!b.more.includes(k)) b.more.push(k);
+    if (!b.timer) b.timer = setTimeout(() => { b.timer = 0; if (b.more.length) { eyes('and ' + (b.more.length === 1 ? 'pin ' : 'pins ') + b.more.join(',') + ' ' + BURST_WORDS[type], true); b.more = []; } }, 320);
+  };
+  offOnAbort(() => { for (const key in burst) clearTimeout(burst[key].timer); });
+  const pinNo = (el) => { try { return Array.prototype.indexOf.call(document.querySelectorAll('[data-emon-pin]'), el) + 1; } catch { return 0; } };
+  // The first thing between a pin and the top (also the frame this page sits in, when it may be looked at) that hides it or could move it: "level 2 div display none".
+  const why = (el) => {
+    try {
+      let n = el, lvl = 0;
+      while (n && lvl < 14) {
+        const win = (n.ownerDocument && n.ownerDocument.defaultView) || window;
+        const cs = win.getComputedStyle(n);
+        const tag = String(n.tagName || '').toLowerCase();
+        let w = '';
+        if (cs.display === 'none') w = 'display none';
+        else if (cs.visibility === 'hidden' || cs.visibility === 'collapse') w = 'visibility hidden';
+        else if (parseFloat(cs.opacity) < 0.05) w = 'opacity ' + cs.opacity;
+        else if (lvl > 0 && cs.transform && cs.transform !== 'none') w = 'transform';
+        else if (lvl > 0 && cs.filter && cs.filter !== 'none') w = 'filter';
+        if (w) return 'level ' + lvl + ' ' + (/^[a-z][a-z0-9-]{0,15}$/.test(tag) ? tag : 'node') + ' ' + w;
+        let up = n.parentElement;
+        if (!up) { try { up = win.frameElement; } catch { up = null; } }
+        n = up; lvl++;
+      }
+    } catch {}
+    return 'no parent hides it';
+  };
+  const seen = new WeakMap();     // a pin element -> what was last seen of it
+  let io = null, ro = null;
+  try {
+    if ('IntersectionObserver' in window) io = new IntersectionObserver((list) => {
+      for (const en of list) {
+        const el = en.target, st = seen.get(el);
+        if (!st) continue;
+        const vis = en.intersectionRatio > 0.02;
+        if (st.vis === null) { st.vis = vis; continue; }                       // the first report is only the starting state
+        if (vis === st.vis) continue;
+        st.vis = vis;
+        if (!el.isConnected || document.hidden || touched() || /spawn/.test(el.className)) continue;
+        const k = pinNo(el);
+        sayPin(vis ? 'back' : 'left', k, () => 'pin ' + k + (vis ? ' is back on screen' : ' left the screen (' + why(el) + ')'));
+      }
+    }, { threshold: [0, 0.02, 0.5, 1] });
+  } catch { io = null; }
+  try {
+    if ('ResizeObserver' in window) ro = new ResizeObserver((list) => {
+      for (const en of list) {
+        const el = en.target, st = seen.get(el);
+        if (!st) continue;
+        const w = Math.round(en.contentRect.width), h = Math.round(en.contentRect.height);
+        if (st.w === null) { st.w = w; st.h = h; continue; }
+        const pw = st.w, ph = st.h;
+        if (Math.abs(w - pw) < 4 && Math.abs(h - ph) < 4) continue;
+        st.w = w; st.h = h;
+        if (!el.isConnected || document.hidden || touched() || /spawn/.test(el.className)) continue;
+        const k = pinNo(el);
+        sayPin('size', k, () => 'pin ' + k + ' size ' + pw + 'x' + ph + ' to ' + w + 'x' + h + (w < 10 || h < 10 ? ' (' + why(el) + ')' : ''));
+      }
+    });
+  } catch { ro = null; }
+  // Once a second: new pins get their observers, a pin that moved with none of its own settings changed is noted, and so is a change in what surrounds pin 1.
+  const eyesTick = () => {
+    try {
+      if (document.hidden) return;
+      const els = document.querySelectorAll('[data-emon-pin]');
+      let k = 0;
+      for (const el of els) {
+        if (++k > 6) break;
+        let st = seen.get(el);
+        if (!st) {
+          st = { vis: null, w: null, h: null, x: null, y: null, sig: '', why: null };
+          seen.set(el, st);
+          try { if (io) io.observe(el); } catch {}
+          try { if (ro) ro.observe(el); } catch {}
+        }
+        const r = el.getBoundingClientRect();
+        const sig = el.style.left + '|' + el.style.top + '|' + el.style.width + '|' + el.style.transform;
+        const gone = r.width < 1 && r.height < 1;                 // hidden altogether: the visibility watcher says that, a "moved" line would only be noise
+        if (!gone && st.x !== null && sig === st.sig && (Math.abs(r.left - st.x) >= 2 || Math.abs(r.top - st.y) >= 2) && !touched() && !/spawn/.test(el.className)) {
+          sayPin('moved', k, () => 'pin ' + k + ' moved by itself: ' + Math.round(st.x) + ',' + Math.round(st.y) + ' to ' + Math.round(r.left) + ',' + Math.round(r.top) + ' (' + why(el) + ')');
+        }
+        st.x = gone ? null : r.left; st.y = gone ? null : r.top; st.sig = sig;
+        if (k === 1) {
+          const wy = why(el);
+          if (st.why !== null && wy !== st.why) eyes('around pin 1: ' + st.why + ' became ' + wy);
+          st.why = wy;
+        }
+      }
+    } catch {}
+  };
+  const eyesTimer = setInterval(eyesTick, 1000);
+  offOnAbort(() => { clearInterval(eyesTimer); try { if (io) io.disconnect(); } catch {} try { if (ro) ro.disconnect(); } catch {} });
+  // The page itself stalling (a quarter of a second or more), and the system freezing or resuming it.
+  try {
+    if (window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('longtask')) {
+      let busy = 0;
+      const lt = new PerformanceObserver((list) => {
+        for (const en of list.getEntries()) {
+          if (busy >= 12 || en.duration < 250) continue;
+          busy++;
+          diag('page busy ' + (en.duration / 1000).toFixed(2) + 's, started at ' + (en.startTime / 1000).toFixed(1) + 's, ' + memText(memNow()));
+        }
+        if (busy) boxSave(1);
+      });
+      lt.observe({ type: 'longtask', buffered: false });
+      offOnAbort(() => lt.disconnect());
+    }
+  } catch {}
+  try {
+    document.addEventListener('freeze', () => { diag('page frozen by the system'); boxSave(2); }, { signal: life.signal });
+    document.addEventListener('resume', () => diag('page resumed after a freeze'), { signal: life.signal });
+    winOn('pageshow', (e) => { if (e && e.persisted) diag('page shown again from memory'); });
+  } catch {}
   // The heartbeat the check above reads: written once the pins are on screen, every few seconds while the page is in front, and when it goes away.
-  const aliveTimer = setInterval(() => { if (!document.hidden) aliveBeat(); }, 4000);
+  // The black box is written with it (at most every 11 s when nothing new happened), and memory is sampled every 10 s (a log line each minute).
+  const aliveTimer = setInterval(() => { if (!document.hidden) { aliveBeat(); boxSave(0); } }, 4000);
   offOnAbort(() => clearInterval(aliveTimer));
+  let memCount = 0;
+  const memTimer = setInterval(() => { if (!document.hidden) { memCount++; memTick(memCount % 6 === 0); } }, 10000);
+  offOnAbort(() => clearInterval(memTimer));
+  const memFirst = setTimeout(() => memTick(true), 3000);        // once the pictures have had time to load
+  offOnAbort(() => clearTimeout(memFirst));
   document.addEventListener('visibilitychange', () => { if (document.hidden) aliveBeat(); }, { signal: life.signal });
-  winOn('pagehide', aliveBeat);
+  winOn('pagehide', (e) => { diag('page leaving' + (e && e.persisted ? ', kept in memory' : '')); aliveBeat(); boxSave(2); });
   const clampFab=()=>{
     diagResize();
     applyModalInsets();
@@ -8228,12 +8439,12 @@
   syncCharShortcut();
   winOn('focus',()=>diag('window focus'));
   winOn('blur',()=>diag('window blur'));
-  document.addEventListener('visibilitychange',()=>diag('page '+(document.hidden?'hidden':'visible')),{signal:life.signal});
+  document.addEventListener('visibilitychange',()=>{ diag('page '+(document.hidden?'hidden':'visible')); if(document.hidden) boxSave(2); },{signal:life.signal});
   const diagBox=byId('emon-iv-diag-box'), diagPre=byId('emon-iv-diag-log'), diagCopy=byId('emon-iv-diag-copy');
   const renderDiag=()=>{ if(diagPre) diagPre.textContent=DIAG.join('\n'); };
   if(diagBox) diagBox.addEventListener('toggle',()=>{ if(diagBox.open) renderDiag(); });
   if(diagCopy) diagCopy.onclick=async()=>{ renderDiag(); try{ await navigator.clipboard.writeText(DIAG.join('\n')); tavo.utils.toast(t('runtime.lookupCopied')); }catch{} };
-  diag('ready, screen '+innerWidth+'x'+innerHeight);
+  diag('ready, screen '+innerWidth+'x'+innerHeight); boxSave(2);
   winOn('focus',syncSettings);
   winOn('pageshow',syncSettings);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) syncSettings(); },{signal:life.signal});
