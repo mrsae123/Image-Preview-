@@ -126,7 +126,7 @@ Image Preview lets you preview and pin images over your chat, read a character c
   - Page view downloads the page you ask for to a temporary file, reads it as inert text (nothing on it runs or loads: no scripts, styles, frames, ads or trackers), shows its words and pictures, and deletes the temporary file. It follows the same public-link rules and size limits. For Image Chest links, the picture list the page keeps inside itself is read the same way, as data that is never run. On a page with hardly any words and few pictures of its own, the JSON the page carries (a JSON block, JSON-LD, or a `window.__INITIAL_STATE__ = {...}` line) is read the same way, with limits (16 pieces, 3,000,000 characters, 40,000 values, 200 pictures kept), and every address in it follows the same link rules. The site hosting the page and its pictures sees your IP address.
   - The Storage manager only looks for Image Preview's own files and settings (recognised by name), shows what will go before every clean-up, asks for an extra tick before the Recycle Bin is emptied, and sends nothing anywhere.
   - When an image loads from the web, the site hosting it sees your IP address (that can't be avoided), but never a Referer.
-  - The **Diagnostics** section at the end of the Help guide shows a short log of screen sizes, pin positions and timings (never a link or chat text). It lives only in the page's memory, is never saved or sent, and goes to your clipboard only when you tap Copy.
+  - The **Diagnostics** section at the end of the Help guide shows a short log of screen sizes, pin positions, memory numbers and timings (never a link or chat text). It lives in the page's memory. A short copy of its last lines is also kept in the page's browser storage on your device, so that if the page restarts the next one can show what the last one saw. Nothing is sent anywhere, and the log goes to your clipboard only when you tap Copy.
   - Saving a card's own profile picture reads it from the app's own address inside Tavo (no internet is used), checks that it starts like a picture (a file over 25 MB is refused) and keeps a copy on your device. Nothing is sent anywhere. Saving to your device holds that picture in memory once while it is handed to Tavo's save sheet.
   - To bring pins back quietly after a page reload, the panel keeps a small note in the page's session storage: how many pins were on screen and a time. It holds no link, picture name or chat text and is never sent anywhere.
   - Found a problem? See [`SECURITY.md`](SECURITY.md).
@@ -148,15 +148,13 @@ Updating from an older version? Close Tavo completely and open it again once, so
 
 ## Current Version
 
-**v2.31.0**
+**v2.31.1**
 
 Highlights:
 
-- New: **Page view reads the data a page keeps inside itself.** Many sites keep their pictures as a list inside the page and draw them with JavaScript. On a page that shows hardly anything by itself, Page view now reads that list as plain data (nothing on the page runs) and shows the pictures, marked *from the page's own data*.
-- Improved: **Tavily looks deeper.** If its first read finds nothing, Page view asks once more with Tavily's deeper read, and says why when Tavily refuses (a key it did not accept, or its limit).
-- Improved: a **"blocked" or "checking your browser" screen is named as that**. Page view does not try to get around it and does not pass that link to Tavily.
-- Improved: Diagnostics records how a page was read (numbers and short words only, never links).
-- The ❔ Help guide explains all of this, in English and Bengali.
+- Improved: **Diagnostics can follow a pinned picture that goes away and comes back.** This version changes nothing you see. It records what the page can see when that happens: a pin that leaves the screen, changes size or moves by itself, long stalls of the page, memory numbers.
+- New: **a short "black box" note** of the last Diagnostics lines is kept on your device (numbers and short words only, never sent anywhere), so a page that restarts can show what the last one saw.
+- The ❔ Help guide explains the new Diagnostics lines, in English and Bengali.
 
 See [`CHANGELOG.md`](CHANGELOG.md) or the [Releases](https://github.com/mrsae123/Image-Preview-/releases) page for the full history.
 
