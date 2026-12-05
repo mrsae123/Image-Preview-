@@ -29,14 +29,15 @@ Image Preview lets you preview and pin images over your chat, read a character c
 
 - 📖 **Character Page**
   - Tap **Character page** in the panel (or in the Image Preview menu) to read the open chat's character card as one scrollable page: it opens on the card's own page (its pictures and GIFs right where the card put them, centered lines, boxes and collapsible parts) — a bit like a bot's intro page. Creator notes, description, personality and scenario wait under **Card details**, one tap away. A card without such a page shows those parts one after another.
-  - Works with the rich text that Janitor-style cards use, and with Markdown or plain text. `{{user}}` and `{{char}}` are filled in. Lists (`-`, `*`, `•`, `1.`, with sub-lists) and quotes (`>`) show as real lists and quotes, and a card's own look is kept: text colours, backgrounds and gradients, borders, rounded corners, spacing, side-by-side rows, centered text, text sizes, bold, italic and underline. Text always stays readable (a colour that can't be read on its background is replaced), and nothing that could cover the page, hide text or load something from outside is carried over. Long runs of blank lines are squeezed.
-  - Collapsible parts of a card really collapse: tap a banner to open it, tap again to close it (closed unless the card says open).
+  - Works with the rich text that Janitor-style cards use, and with Markdown or plain text. `{{user}}` and `{{char}}` are filled in. Lists (`-`, `*`, `•`, `1.`, with sub-lists) and quotes (`>`) show as real lists and quotes, and a card's own look is kept: text colours, backgrounds and gradients, borders, rounded corners, spacing, side-by-side rows (also pictures with a width, table rows and boxes with a width), minimum widths, picture sizes and shapes, centered text, text sizes, bold, italic and underline. Text always stays readable (a colour that can't be read on its background is replaced), and nothing that could cover the page, hide text or load something from outside is carried over. Long runs of blank lines are squeezed.
+  - Collapsible parts of a card really collapse: tap a banner to open it, tap again to close it (closed unless the card says open). When a card uses them as tabs, the part you open takes a line of its own at full width, and "open one, the others close" works.
   - Links show as small pills that open **Page view** (below).
   - **Clean view** leaves out promo banners, Discord/Patreon-style links, profile-link “creators”, one-pixel trackers and scraper stamps such as “[retrieved by …]”. A green bar shows how many items were hidden; tap **Show all** to see everything (links are never clickable there).
+  - A picture wrapped in a link that ends in a picture file (for example one on Janitor's own picture host) is kept: it is a picture, not a promo. Links to those sites' pages and invites stay hidden.
   - Pictures load only when you scroll close to them, stay hidden until fully loaded, and then fade in, so the page jumps much less.
   - Tap a picture to see it bigger; tap the card's picture at the top to see it full screen. In a group chat, tap a name at the top to switch characters.
   - Opening it from the panel closes the panel, so only the page is on screen. Close it with ×, with Close at the bottom, or by tapping outside it.
-  - **Shortcut button (optional):** turn on **Character page shortcut button** in the plugin's settings for a small round 🗿 button on the chat that opens the Character page in one tap, without opening the panel or the menu. Drag it anywhere; it remembers its place. **Reset floating button position** moves it, and the floating button, back. **Character page button: Stealth Mode** keeps it invisible until you touch it, separately from the floating button's own Stealth Mode.
+  - **Shortcut button (optional):** turn on **Character page shortcut button** in the plugin's settings for a small round button on the chat (🗿 unless you pick another icon) that opens the Character page in one tap, without opening the panel or the menu. Drag it anywhere; it remembers its place. Pick its icon (🗿 by default; 🌹, 🐥, 🎶 and more, or any emoji of your own) and whether it has a colored background in the monkey's pop-up. **Reset floating button position** moves it, and the floating button, back. **Character page button: Stealth Mode** keeps it invisible until you touch it, separately from the floating button's own Stealth Mode.
   - It reads the card on your device only when you open it, and never changes it. See *Privacy & Security* below.
 
 - 🌐 **Page view**
@@ -81,6 +82,7 @@ Image Preview lets you preview and pin images over your chat, read a character c
 - ⚙️ **Customization**
   - Floating button size and opacity.
   - Floating button icon (Leaf, Classic, Moon, Star, Blossom, Butterfly, Wave, Orb) and color theme (Forest, Violet, Sunset, Ocean, Rose, Monochrome), now picked from the monkey's pop-up.
+  - Character page button icon (Rock 🗿, Rose, Chick, Music, Heart, Star, Moon, Butterfly, Orb, Book, Mask, Cat, Clover, Sparkles, or any emoji you type) and whether it has a colored background or none.
   - Default image size and opacity.
   - Remember pinned images.
   - Character page shortcut button (off by default).
@@ -126,7 +128,7 @@ Image Preview lets you preview and pin images over your chat, read a character c
   - Page view downloads the page you ask for to a temporary file, reads it as inert text (nothing on it runs or loads: no scripts, styles, frames, ads or trackers), shows its words and pictures, and deletes the temporary file. It follows the same public-link rules and size limits. For Image Chest links, the picture list the page keeps inside itself is read the same way, as data that is never run. On a page with hardly any words and few pictures of its own, the JSON the page carries (a JSON block, JSON-LD, or a `window.__INITIAL_STATE__ = {...}` line) is read the same way, with limits (16 pieces, 3,000,000 characters, 40,000 values, 200 pictures kept), and every address in it follows the same link rules. The site hosting the page and its pictures sees your IP address.
   - The Storage manager only looks for Image Preview's own files and settings (recognised by name), shows what will go before every clean-up, asks for an extra tick before the Recycle Bin is emptied, and sends nothing anywhere.
   - When an image loads from the web, the site hosting it sees your IP address (that can't be avoided), but never a Referer.
-  - The **Diagnostics** section at the end of the Help guide shows a short log of screen sizes, pin positions, memory numbers and timings (never a link or chat text). It lives in the page's memory. A short copy of its last lines is also kept in the page's browser storage on your device, so that if the page restarts the next one can show what the last one saw. Nothing is sent anywhere, and the log goes to your clipboard only when you tap Copy.
+  - The **Diagnostics** section at the end of the Help guide shows a short log of screen sizes, pin positions, memory numbers, timings and, for the Character page, counts of how a card's page is built (never a link, a name or any text from the card or the chat). It lives in the page's memory. A short copy of its last lines is also kept in the page's browser storage on your device, so that if the page restarts the next one can show what the last one saw. Nothing is sent anywhere, and the log goes to your clipboard only when you tap Copy.
   - Saving a card's own profile picture reads it from the app's own address inside Tavo (no internet is used), checks that it starts like a picture (a file over 25 MB is refused) and keeps a copy on your device. Nothing is sent anywhere. Saving to your device holds that picture in memory once while it is handed to Tavo's save sheet.
   - To bring pins back quietly after a page reload, the panel keeps a small note in the page's session storage: how many pins were on screen and a time. It holds no link, picture name or chat text and is never sent anywhere.
   - Found a problem? See [`SECURITY.md`](SECURITY.md).
@@ -148,13 +150,14 @@ Updating from an older version? Close Tavo completely and open it again once, so
 
 ## Current Version
 
-**v2.31.1**
+**v2.31.3**
 
 Highlights:
 
-- Improved: **Diagnostics can follow a pinned picture that goes away and comes back.** This version changes nothing you see. It records what the page can see when that happens: a pin that leaves the screen, changes size or moves by itself, long stalls of the page, memory numbers.
-- New: **a short "black box" note** of the last Diagnostics lines is kept on your device (numbers and short words only, never sent anywhere), so a page that restarts can show what the last one saw.
-- The ❔ Help guide explains the new Diagnostics lines, in English and Bengali.
+- Fixed: **Pictures that link to a picture are shown again.** Clean view used to hide them as promos when the link was on Janitor's or Discord's own picture host.
+- Improved: **Designed cards fit the Character page better.** Tabs made of collapsible parts open at full width, a card's own headers keep their look, pictures with a width and rows with a minimum width sit side by side while they fit, avatars are cropped to their shape instead of stretched, and indented source no longer leaves blank gaps.
+- New: **Choose the Character page button's icon** (🗿 stays the default; 🌹 🐥 🎶 and more, or any emoji of your own) and whether it has a colored background, in the monkey's pop-up.
+- The ❔ Help guide says so, in English and Bengali.
 
 See [`CHANGELOG.md`](CHANGELOG.md) or the [Releases](https://github.com/mrsae123/Image-Preview-/releases) page for the full history.
 
