@@ -12,6 +12,10 @@
 #emon-iv-charbtn.reset-pulse{animation:emon-iv-fab-reset-pulse .55s ease}
 #emon-iv-charbtn.stealth{opacity:0!important;box-shadow:none}
 #emon-iv-charbtn.stealth.peek{opacity:.58!important;box-shadow:0 6px 20px #0006}
+#emon-iv-charbtn.nobg{background:none;box-shadow:none}
+#emon-iv-charbtn.nobg span{font-size:1.4em;filter:drop-shadow(0 1px 3px #000c)}
+#emon-iv-charbtn.nobg.stealth.peek{box-shadow:none}
+.emon-iv-look-field[hidden]{display:none}
 .emon-iv-diag{margin-top:12px}.emon-iv-diag summary{cursor:pointer;opacity:.8;font-weight:600}
 .emon-iv-diag pre{font-size:10px;line-height:1.35;white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;background:#0006;border-radius:8px;padding:8px;margin:6px 0;user-select:text;-webkit-user-select:text}
 #emon-iv-fab.stealth{opacity:0!important;box-shadow:none}
@@ -400,6 +404,15 @@ button:active, .emon-iv-card:active, .emon-iv-sheet-actions button:active {
 .emon-iv-pg-img{display:block;max-width:100%;height:auto;margin:10px auto;border-radius:12px;background:#ffffff0c;cursor:zoom-in}
 .emon-iv-pg-img:not(.ld){width:100%;min-height:160px;opacity:0}
 .emon-iv-pg-img.ld{transition:opacity .2s}
+/* a picture the card gave a width sits in the line (side by side while it fits); a table row is a wrapping row of cells */
+.emon-iv-pg-img.sized{display:inline-block;vertical-align:top;margin:4px 2px 4px 0}
+.emon-iv-pg-img.sized.sized-block{display:block;margin:10px auto}
+.emon-iv-pg-txt .emon-iv-pg-row{display:flex;flex-wrap:wrap;gap:6px 12px;margin:4px 0}
+.emon-iv-pg-txt .emon-iv-pg-cell{flex:1 1 5.5em;min-width:0}
+/* tabs made of collapsible parts: the opened one takes a line of its own; a header the card drew itself keeps its own look (no second circle on it); a floated first letter stays inside */
+.emon-iv-pg-txt details.emon-iv-pg-det.in-row[open]{flex:1 1 100% !important;width:100% !important;max-width:100% !important}
+.emon-iv-pg-txt details.emon-iv-pg-det>summary.emon-iv-pg-own::after{display:none}
+.emon-iv-pg-txt::after{content:"";display:block;clear:both}
 .emon-iv-pg-note{font-size:calc(11.5px * var(--emon-iv-ts,1));opacity:.55;margin:8px 0 0}
 .emon-iv-pg-empty{font-size:calc(13px * var(--emon-iv-ts,1));opacity:.7;padding:18px 4px;text-align:center}
 .emon-iv-saved-more{display:flex;align-items:center;justify-content:center;text-align:center;font-size:calc(12.5px * var(--emon-iv-ts,1));font-weight:700;background:#8b5cf61f;border-color:#8b5cf655;min-height:96px}

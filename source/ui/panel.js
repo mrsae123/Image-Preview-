@@ -2271,6 +2271,20 @@
   const PANEL_BGS={default:'',forest:'linear-gradient(160deg,#12331f,#0c1d15 60%,#08140f)',ocean:'linear-gradient(160deg,#0d3350,#0a1e30 60%,#070f1a)',sunset:'linear-gradient(160deg,#4a1f36,#2b1522 55%,#150c14)',rose:'linear-gradient(160deg,#48192b,#26111c 60%,#12080d)',midnight:'linear-gradient(160deg,#1a2040,#0e1224 60%,#080a14)',aurora:'linear-gradient(150deg,#0d3735,#1c1e42 55%,#0d0f1f)'};
   const FAB_THEMES={violet:['#9b6cff','#6337d9'],forest:['#34d399','#047857'],sunset:['#fb923c','#db2777'],ocean:['#38bdf8','#0369a1'],rose:['#fb7185','#9d174d'],mono:['#9ca3af','#374151']};
   const FAB_ICONS={classic:'🖼️',leaf:'🌿',moon:'🌙',star:'⭐',blossom:'🌸',butterfly:'🦋',wave:'🌊',orb:'🔮'};
+  // The Character page button's icon: 🗿 unless another one is picked in the monkey's Look window ("own" = any emoji typed there).
+  const CHAR_ICONS={rock:'🗿',rose:'🌹',chick:'🐥',music:'🎶',heart:'💜',star:'⭐',moon:'🌙',butterfly:'🦋',orb:'🔮',book:'📖',mask:'🎭',cat:'🐱',clover:'🍀',spark:'✨'};
+  // The first "character" of whatever was typed or pasted (an emoji with its joiners counts as one). Controls and blanks are dropped; it is only ever shown with textContent.
+  function firstGlyph(v){
+    const s=String(v==null?'':v).replace(/[\u0000-\u001f\u007f-\u009f\u200b\u2028\u2029]/g,'').trim().slice(0,64);
+    if(!s) return '';
+    try{ if(typeof Intl!=='undefined'&&Intl.Segmenter){ const it=new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(s)[Symbol.iterator]().next(); if(it&&it.value) return it.value.segment.slice(0,16); } }catch{}
+    return Array.from(s)[0]||'';
+  }
+  function charIconGlyph(){
+    const k=String(lookVal('charIcon')||'rock');
+    if(k==='own'){ const g=firstGlyph(lookVal('charIconOwn')); if(g) return g; }
+    return CHAR_ICONS[k]||CHAR_ICONS.rock;
+  }
   const WALL_VAR='emonImageViewerWallpaper';
   const LOOK_VAR='emonImageViewerLook';
   const wallPickBtn=byId('emon-iv-wall-pick');
@@ -2278,7 +2292,7 @@
   let wallBusy=false;
   function getWallPath(){ try{ const v=tavo.get(WALL_VAR,'global'); return (typeof v==='string' && /^files\/global\/[\w.-]+$/.test(v)) ? v : ''; }catch{ return ''; } }
   function getLookOverrides(){ try{ const v=tavo.get(LOOK_VAR,'global'); return (v && typeof v==='object') ? v : {}; }catch{ return {}; } }
-  const LOOK_DEFAULTS={panelFont:'system',panelBackground:'default',wallpaperUrl:'',wallpaperDim:0.6,fabIcon:'leaf',fabTheme:'forest',textScale:1,bgMotion:'static'};
+  const LOOK_DEFAULTS={panelFont:'system',panelBackground:'default',wallpaperUrl:'',wallpaperDim:0.6,fabIcon:'leaf',fabTheme:'forest',charIcon:'rock',charIconOwn:'',charBg:'on',textScale:1,bgMotion:'static'};
   function lookVal(key){ const o=getLookOverrides(); return (o[key]!==undefined && o[key]!==null) ? o[key] : LOOK_DEFAULTS[key]; }
   function setLookVal(key,val){ try{ tavo.set(LOOK_VAR,{...getLookOverrides(),[key]:val},'global'); }catch{} applyPanelLook(); }
   // ---- Text size and background motion (2.26.2) ----
@@ -2295,7 +2309,7 @@
   function applyFabLook(){
     const th=FAB_THEMES[lookVal('fabTheme')]||FAB_THEMES.forest;
     fab.style.setProperty('--emon-fab-a',th[0]); fab.style.setProperty('--emon-fab-b',th[1]);
-    const cb0=byId('emon-iv-charbtn'); if(cb0){ cb0.style.setProperty('--emon-fab-a',th[0]); cb0.style.setProperty('--emon-fab-b',th[1]); }
+    const cb0=byId('emon-iv-charbtn'); if(cb0){ cb0.style.setProperty('--emon-fab-a',th[0]); cb0.style.setProperty('--emon-fab-b',th[1]); const cbs=cb0.querySelector('span'); if(cbs) cbs.textContent=charIconGlyph(); cb0.classList.toggle('nobg',lookVal('charBg')==='off'); }
     const span=fab.querySelector('span'); if(span) span.textContent=FAB_ICONS[lookVal('fabIcon')]||FAB_ICONS.leaf;
   }
   function applyPanelLook(){
@@ -2368,12 +2382,16 @@
   const lookModal=byId('emon-iv-look-modal');
   const lookLink=byId('emon-iv-look-link');
   const lookDim=byId('emon-iv-look-dim');
+  const lookCharOwn=byId('emon-iv-look-charown'), lookCharOwnRow=byId('emon-iv-look-charownrow');
+  function syncCharOwnRow(){ if(lookCharOwnRow) lookCharOwnRow.hidden=(lookVal('charIcon')!=='own'); }
   const lookSelects={
     bgMotion:[byId('emon-iv-look-motion'),[['static','settings.motionStatic'],['subtle','settings.motionSubtle'],['enhanced','settings.motionEnhanced'],['off','settings.motionOff']]],
     panelBackground:[byId('emon-iv-look-bg'),[['default','settings.bgDefault'],['forest','settings.bgForest'],['ocean','settings.bgOcean'],['sunset','settings.bgSunset'],['rose','settings.bgRose'],['midnight','settings.bgMidnight'],['aurora','settings.bgAurora']]],
     panelFont:[byId('emon-iv-look-font'),[['system','settings.fontSystem'],['serif','settings.fontSerif'],['rounded','settings.fontRounded'],['mono','settings.fontMono'],['handwriting','settings.fontHandwriting']]],
     fabIcon:[byId('emon-iv-look-fabicon'),[['leaf','settings.fabIconLeaf'],['classic','settings.fabIconClassic'],['moon','settings.fabIconMoon'],['star','settings.fabIconStar'],['blossom','settings.fabIconBlossom'],['butterfly','settings.fabIconButterfly'],['wave','settings.fabIconWave'],['orb','settings.fabIconOrb']]],
-    fabTheme:[byId('emon-iv-look-fabtheme'),[['forest','settings.fabThemeForest'],['violet','settings.fabThemeViolet'],['sunset','settings.fabThemeSunset'],['ocean','settings.fabThemeOcean'],['rose','settings.fabThemeRose'],['mono','settings.fabThemeMono']]]
+    fabTheme:[byId('emon-iv-look-fabtheme'),[['forest','settings.fabThemeForest'],['violet','settings.fabThemeViolet'],['sunset','settings.fabThemeSunset'],['ocean','settings.fabThemeOcean'],['rose','settings.fabThemeRose'],['mono','settings.fabThemeMono']]],
+    charIcon:[byId('emon-iv-look-charicon'),[['rock','settings.charIconRock'],['rose','settings.charIconRose'],['chick','settings.charIconChick'],['music','settings.charIconMusic'],['heart','settings.charIconHeart'],['star','settings.charIconStar'],['moon','settings.charIconMoon'],['butterfly','settings.charIconButterfly'],['orb','settings.charIconOrb'],['book','settings.charIconBook'],['mask','settings.charIconMask'],['cat','settings.charIconCat'],['clover','settings.charIconClover'],['spark','settings.charIconSpark'],['own','settings.charIconOwn']]],
+    charBg:[byId('emon-iv-look-charbg'),[['on','settings.charBgOn'],['off','settings.charBgOff']]]
   };
   function syncLookModal(){
     for(const [key,[sel,opts]] of Object.entries(lookSelects)){
@@ -2383,10 +2401,13 @@
     }
     if(lookLink) lookLink.value=String(lookVal('wallpaperUrl')||'');
     if(lookDim) lookDim.value=String(lookVal('wallpaperDim') ?? 0.6);
+    if(lookCharOwn) lookCharOwn.value=String(lookVal('charIconOwn')||'');
+    syncCharOwnRow();
     syncTextScaleUI(); syncMotionNote();
     applyPanelLook();
   }
-  for(const [key,[sel]] of Object.entries(lookSelects)){ if(sel) sel.onchange=()=>setLookVal(key,sel.value); }
+  for(const [key,[sel]] of Object.entries(lookSelects)){ if(sel) sel.onchange=()=>{ setLookVal(key,sel.value); if(key==='charIcon') syncCharOwnRow(); }; }
+  if(lookCharOwn) lookCharOwn.onchange=()=>{ const g=firstGlyph(lookCharOwn.value); lookCharOwn.value=g; setLookVal('charIconOwn',g); };
   if(lookDim) lookDim.oninput=()=>setLookVal('wallpaperDim',Number(lookDim.value));
   // Text size: dragging only changes the preview line (so the controls do not jump under the finger); letting go keeps the size.
   const lookTextRange=byId('emon-iv-look-textscale'), lookTextVal=byId('emon-iv-look-textval'), lookTextPrev=byId('emon-iv-look-textprev'), lookTextReset=byId('emon-iv-look-textreset');
@@ -3374,10 +3395,13 @@
     if (u.startsWith('//')) u = 'https:' + u;
     if (!u || u.length > 2048 || !/^https?:\/\//i.test(u) || !isPublicHttpUrl(u)) return { kind: 'none', url: '' };
     const h = hostOf(u);
-    if (isAdHost(u) || PROMO_HOSTS.some(a => h === a || h.endsWith('.' + a))) return { kind: 'promo', url: u };
-    if (isBlockedFileType(u)) return { kind: 'none', url: '' };
     let path = ''; try { path = new URL(u).pathname; } catch {}
-    return { kind: IMG_EXT_RE.test(path) ? 'image' : 'page', url: u };
+    const isImg = IMG_EXT_RE.test(path);
+    // A promo site's own picture host (Janitor's ella.janitorai.com, Discord's cdn.discordapp.com) is not a promo: a link that ends in a picture file is a
+    // picture link, and the picture inside it belongs to the page. Ad networks, and links to the promo site's pages, stay promos.
+    if (isAdHost(u) || (!isImg && PROMO_HOSTS.some(a => h === a || h.endsWith('.' + a)))) return { kind: 'promo', url: u };
+    if (isBlockedFileType(u)) return { kind: 'none', url: '' };
+    return { kind: isImg ? 'image' : 'page', url: u };
   }
   // Scraper sites stamp their own name on what they copy, e.g. "[retrieved by https://datacat.run on 2026-09-16 08:23:32 UTC]".
   const STAMP_WORDS = /(?:retrieved|downloaded|scraped|exported|extracted|archived|fetched)\s+(?:by|from|via|using|with)\s+(?:https?:\/\/|www\.)/i;
@@ -3545,7 +3569,27 @@
       .replace(/\{\{\s*char\s*\}\}|<\s*(?:bot|char)\s*>/gi, () => names.char)
       .replace(/\{\{\s*user\s*\}\}|<\s*user\s*>/gi, () => names.user);
   }
-  function pgImage(out, raw, ctx) {
+  // The width a card gave a picture (width="150", or a style width / max-width), as plain numbers. Without one a picture keeps its own size;
+  // a height is never forced (that would squash the picture). A width too narrow to see (a tracker, a spacer) or as wide as the page counts as no width.
+  function pgImgSize(n) {
+    const st = pgStyleMap(n.getAttribute('style'));
+    const att = String(n.getAttribute('width') || '').trim().slice(0, 24);
+    const tiny = (v) => parseFloat(v) < (/px$/.test(v) ? 12 : 4);
+    let w = pgSize(st.width, 1200) || pgSize(/^\d{1,4}$/.test(att) ? att + 'px' : att, 1200);
+    if (w && (tiny(w) || (/%$/.test(w) && parseFloat(w) >= 99))) w = '';
+    const mx = w ? '' : pgSize(st['max-width'], 1200);
+    const blk = st.display === 'block' && /\bauto\b/.test((st.margin || '') + ' ' + (st['margin-left'] || '') + ' ' + (st['margin-right'] || ''));   // the card centres it itself
+    let ar = '', fit = '';
+    if (w) {
+      const fv = String(st['object-fit'] || '').toLowerCase(); fit = /^(?:cover|contain|fill|scale-down)$/.test(fv) ? fv : '';
+      const am = /^(\d{1,3}(?:\.\d{1,3})?)(?:\s*\/\s*(\d{1,3}(?:\.\d{1,3})?))?$/.exec(String(st['aspect-ratio'] || '').trim());
+      if (am && +am[1] > 0 && (!am[2] || +am[2] > 0)) ar = am[1] + ' / ' + (am[2] || '1');
+      else if (/px$/.test(w)) { const ha = String(n.getAttribute('height') || '').trim().slice(0, 24); const hp = pgSize(st.height, 1200) || pgSize(/^\d{1,4}$/.test(ha) ? ha + 'px' : ha, 1200); if (hp && /px$/.test(hp) && parseFloat(hp) >= 12) ar = parseFloat(w) + ' / ' + parseFloat(hp); }
+      if (ar && !fit) fit = 'cover';
+    }
+    return w || (mx && !tiny(mx)) ? { w, mx: mx && !tiny(mx) ? mx : '', blk, ar, fit } : null;
+  }
+  function pgImage(out, raw, ctx, size) {
     if (ctx.noInline) return;
     let u = String(raw || '').trim().replace(/&amp;/g, '&');
     if (u.startsWith('//')) u = 'https:' + u;
@@ -3561,6 +3605,8 @@
     try { im.referrerPolicy = 'no-referrer'; } catch {}
     im.addEventListener('error', () => { im.style.display = 'none'; });
     im.addEventListener('load', () => { const show = () => im.classList.add('ld'); try { if (im.decode) im.decode().then(show, show); else show(); } catch { show(); } });
+    if (size && size.w) { im.classList.add('sized'); if (size.blk) im.classList.add('sized-block'); im.style.width = size.w; im.style.maxWidth = '100%'; im.style.minHeight = '0'; if (size.ar) { im.style.aspectRatio = size.ar; im.style.objectFit = size.fit || 'cover'; } else if (size.fit) im.style.objectFit = size.fit; }   // side by side when it fits, never wider than the page
+    else if (size && size.mx) im.style.maxWidth = 'min(' + size.mx + ', 100%)';
     if (ctx.inSum) im.classList.add('in-sum');
     else im.addEventListener('click', () => { try { tavo.utils.preview(im); } catch {} });
     im.src = u;
@@ -3614,7 +3660,7 @@
     'color', 'background', 'background-image', 'background-color', 'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius',
     'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
     'display', 'flex', 'flex-direction', 'flex-wrap', 'flex-flow', 'justify-content', 'align-items', 'gap', 'row-gap', 'column-gap',
-    'width', 'max-width', 'height', 'letter-spacing', 'line-height', 'text-transform', 'opacity', 'text-shadow', 'list-style', 'list-style-type']);
+    'width', 'max-width', 'height', 'letter-spacing', 'line-height', 'text-transform', 'opacity', 'text-shadow', 'list-style', 'list-style-type', 'float', 'min-width', 'aspect-ratio', 'object-fit']);
   const PG_SIZE_KW = { 'xx-small': .7, 'x-small': .8, small: .9, medium: 1, large: 1.2, 'x-large': 1.45, 'xx-large': 1.8, 'xxx-large': 2.1 };
   function pgStyleMap(str) {
     const o = {}; str = String(str || '');
@@ -3911,6 +3957,8 @@
       const tinyW = (v) => parseFloat(v) < (/px$/.test(v) ? 24 : 10);
       let sized = false, w;
       if ((w = pgSize(st.width, 1200))) { if (!tinyW(w)) { el.style.width = w; sized = true; } else if (bgUsed || bordered) dw = w; }
+      if (sized && /^(?:left|right)$/.test(st.float || '') && !/^(?:flex|inline-flex|inline-block)$/.test(dsp || '') && !(/%$/.test(el.style.width) && parseFloat(el.style.width) >= 99)) { el.style.display = 'inline-block'; el.style.verticalAlign = 'top'; }
+      { const mw = pgSize(st['min-width'], 480); if (mw && parseFloat(mw) > 0) el.style.minWidth = /%$/.test(mw) ? mw : 'min(' + mw + ', 100%)'; }
       if ((w = pgSize(st['max-width'], 1200)) && !tinyW(w)) el.style.maxWidth = w; else if (sized) el.style.maxWidth = '100%';
       if (sized || deco) el.style.boxSizing = 'border-box';
       if ((bgUsed || bordered) && st.height && (x = pgLen(st.height)) && x.u !== '%') { const px = x.u === 'px' ? x.v : x.u === 'pt' ? x.v * 1.333 : x.v * 16; if (px > 0 && px <= 12) dh = pgNum(px, 0, 12) + 'px'; }
@@ -4098,6 +4146,34 @@
     }
     return out.join('\n');
   }
+  // For Help > Diagnostics: how a card's page is built, as numbers only (never a word, link or name from the card), so that a page that looks wrong can be
+  // understood without anyone sharing the card. The "x_" counts are parts that are never run or drawn here, by design.
+  function pgCensus(doc, c) {
+    const all = doc.body ? doc.body.getElementsByTagName('*') : [], lim = Math.min(all.length, 20000);
+    const bump = (k) => { c[k] = (c[k] || 0) + 1; };
+    const dep = new Map(); dep.set(doc.body, 0);
+    for (let i = 0; i < lim; i++) {
+      const el = all[i], tg = el.tagName.toLowerCase();
+      bump('tags');
+      const d = (dep.get(el.parentNode) || 0) + 1; dep.set(el, d); if (d > (c.depth || 0)) c.depth = d;
+      if (tg === 'details' || tg === 'summary' || tg === 'img' || tg === 'table' || tg === 'a') bump(tg);
+      else if (/^(?:style|script|button|input|label|iframe|svg|video|audio|select|textarea|form)$/.test(tg)) bump('x_' + tg);
+      if (el.hasAttribute('hidden')) bump('hid');
+      if (el.hasAttribute('onclick') || el.hasAttribute('onload') || el.hasAttribute('onmouseover')) bump('x_events');
+      const st = el.getAttribute('style');
+      if (!st) continue;
+      if (st.length > 3000) { bump('bigstyle'); continue; }
+      const q = st.toLowerCase();
+      if (/position\s*:\s*(?:absolute|fixed|sticky)/.test(q)) bump('x_positioned');
+      if (/display\s*:\s*none|visibility\s*:\s*hidden/.test(q)) bump('hid');
+      if (/float\s*:/.test(q)) bump('float');
+      if (/display\s*:\s*(?:inline-)?grid/.test(q)) bump('grid');
+      if (/display\s*:\s*(?:inline-)?flex/.test(q)) bump('flex');
+      if (/animation|transition|transform/.test(q)) bump('x_motion');
+      if (/url\s*\(/.test(q)) bump('x_urls');
+      if (/overflow(?:-[xy])?\s*:\s*(?:auto|scroll)/.test(q)) bump('scrollbox');
+    }
+  }
   function pgRender(src, names, ctx) {
     if (!ctx.hidden) ctx.hidden = { ads: 0, links: 0, stamps: 0 };
     if (ctx.links == null) ctx.links = 0;
@@ -4110,6 +4186,7 @@
     if (ctx.clean && !isHtml) text = pgDropPromoLines(text, ctx);
     if (!isHtml) text = text.replace(/\n[ \t]*(?:\n[ \t]*){2,}/g, '\n\n').trim();   // long runs of blank lines become one gap
     const doc = new DOMParser().parseFromString(text, 'text/html');       // inert: nothing in it runs or loads
+    if (ctx.census) { try { pgCensus(doc, ctx.census); } catch (_) {} }
     const frag = document.createDocumentFragment();
     // is this text at the start of a line? (a list marker only counts there, not in the middle of a sentence after a tag)
     const atLineStart = (n) => {
@@ -4117,6 +4194,21 @@
       if (p) return p.nodeType === 1 && (p.tagName === 'BR' || !PG_INLINE[p.tagName.toLowerCase()]);
       const par = n.parentNode;
       return !(par && par.nodeType === 1 && PG_INLINE[par.tagName.toLowerCase()]);
+    };
+    // In plain / Markdown-style text the line breaks and indents that a card's source puts between its own tags (a title on its own line inside a
+    // <summary>, a box indented inside a box) would show up as blank lines and shifted words. Next to the edge of a block the browser drops them too,
+    // so they are dropped here. Words in the middle of a line keep their spacing and line breaks.
+    const TRUE_INLINE = new Set(['a','span','b','strong','i','em','u','s','strike','del','ins','font','small','big','mark','code','kbd','samp','sub','sup','abbr','q','cite','label','tt','var','time']);
+    const sibOf = (n, back) => { let p = back ? n.previousSibling : n.nextSibling; while (p && p.nodeType === 8) p = back ? p.previousSibling : p.nextSibling; return p; };
+    const blockEdge = (sib, par) => sib ? !(sib.nodeType === 3 || (sib.nodeType === 1 && TRUE_INLINE.has(sib.tagName.toLowerCase()))) : !(par && par.nodeType === 1 && TRUE_INLINE.has(par.tagName.toLowerCase()));
+    // plain loops, not regular expressions: a text of 300,000 spaces must trim in one pass, and a regex that scans back from every space would not
+    const trimStart = (v) => { const L = v.length; let i = 0; for (;;) { let j = i; while (j < L && (v.charCodeAt(j) === 32 || v.charCodeAt(j) === 9)) j++; if (j < L && v.charCodeAt(j) === 10) i = j + 1; else { i = j; break; } } return i ? v.slice(i) : v; };
+    const trimEndWs = (v) => { let e = v.length; while (e > 0) { const c = v.charCodeAt(e - 1); if (c === 32 || c === 9 || c === 10 || c === 13) e--; else break; } return e < v.length ? v.slice(0, e) : v; };
+    const trimEdges = (n, v) => {
+      const par = n.parentNode;
+      if (blockEdge(sibOf(n, true), par)) v = trimStart(v);
+      if (v && blockEdge(sibOf(n, false), par)) v = trimEndWs(v);
+      return v;
     };
     const S0 = { fg: [255, 255, 255], bg: [[20, 24, 33]], hin: 0 };
     const addText = (out, v, ok) => {
@@ -4141,7 +4233,11 @@
       for (let n = node.firstChild; n; n = n.nextSibling) {
         if (ctx.nodes > PG_MAX_NODES) { ctx.cut = true; return; }
         if (ctx.skip && ctx.skip.has(n)) continue;       // a <summary> that its <details> already drew
-        if (n.nodeType === 3) { addText(out, n.nodeValue || '', atLineStart(n)); continue; }
+        if (n.nodeType === 3) {
+          let v = n.nodeValue || '';
+          if (!isHtml) { v = trimEdges(n, v); if (!v) continue; }
+          addText(out, v, atLineStart(n)); continue;
+        }
         if (n.nodeType !== 1) continue;
         const tag = n.tagName.toLowerCase();
         if (PG_SKIP.has(tag)) continue;
@@ -4149,7 +4245,7 @@
         if (tag === 'hr') { out.appendChild(document.createElement('hr')); ctx.nodes++; continue; }
         if (tag === 'img') {
           if (ctx.clean) { const w = parseInt(n.getAttribute('width'), 10), hh = parseInt(n.getAttribute('height'), 10); if ((w > 0 && w <= 2) || (hh > 0 && hh <= 2)) { ctx.hidden.ads++; continue; } }   // one-pixel trackers
-          pgImage(out, n.getAttribute('src') || n.getAttribute('data-src') || '', ctx); continue;
+          pgImage(out, n.getAttribute('src') || n.getAttribute('data-src') || '', ctx, ctx.rich ? pgImgSize(n) : null); continue;
         }
         if (tag === 'a') {
           const lk = linkKind(n.getAttribute('href')), imgs = n.querySelectorAll('img').length;
@@ -4167,6 +4263,9 @@
           if ((ctx.details || 0) >= PG_MAX_DETAILS || depth >= PG_MAX_DEPTH - 3) { walk(n, out, depth + 1, cur, S); continue; }
           ctx.details = (ctx.details || 0) + 1; ctx.nodes += 2;
           const el = document.createElement('details'); el.className = 'emon-iv-pg-det';
+          // In a wrapping row of collapsible parts (a tab strip) an opened part gets a line of its own: the card made its panel as wide as the whole row (width:200%).
+          if (out.style && /flex$/.test(out.style.display || '') && out.style.flexDirection !== 'column') el.classList.add('in-row');
+          const grp = n.getAttribute('name'); if (grp && /^[\w.:-]{1,60}$/.test(grp)) el.setAttribute('name', 'emon-iv-' + grp);   // "open one, the others close" stays (own group names only)
           const st = pgStyleMap(n.getAttribute('style'));
           let S2 = S;
           if (ctx.rich) { try { S2 = pgRich(el, n, 'details', true, st, S, ctx)[0]; } catch (_) { S2 = S; } }
@@ -4180,6 +4279,7 @@
             let S3 = S2;
             if (ctx.rich) { try { S3 = pgRich(se, sum, 'summary', true, sst, S2, ctx)[0]; } catch (_) { S3 = S2; } }
             pgFormat(se, sum, 'summary', true, nextCur, sst, ctx.rich);
+            if (/(?:^|;|\s)(?:display|padding[a-z-]*|background[a-z-]*|border[a-z-]*|width|height|min-height)\s*:/i.test(se.getAttribute('style') || '')) se.classList.add('emon-iv-pg-own');   // the card drew its own header: no second toggle circle on top of it
             (ctx.skip || (ctx.skip = new Set())).add(sum);
             const was = ctx.inSum; ctx.inSum = true;
             try { walk(sum, se, depth + 2, nextCur, S3); } finally { ctx.inSum = was; }
@@ -4193,10 +4293,13 @@
         const blockTag = PG_BLOCK[tag], inlineTag = PG_INLINE[tag];
         if (depth >= PG_MAX_DEPTH || (!blockTag && !inlineTag)) { walk(n, out, depth + 1, cur, S); continue; }   // unknown or too deep: keep the words, drop the tag
         const el = document.createElement(blockTag || inlineTag); ctx.nodes++;
+        if (tag === 'tr') el.className = 'emon-iv-pg-row'; else if (tag === 'td' || tag === 'th') el.className = 'emon-iv-pg-cell';
         const st = pgStyleMap(n.getAttribute('style'));
         let S2 = S, dh = '', dw = '';
         if (ctx.rich) { try { const r = pgRich(el, n, tag, !!blockTag, st, S, ctx); S2 = r[0]; dh = r[1]; dw = r[2]; } catch (_) { S2 = S; dh = ''; dw = ''; } }   // a card's own look; if anything about it is odd, this element simply stays plain
         else { const col = pgColor(tag === 'font' ? n.getAttribute('color') : n.getAttribute('style')); if (col) el.style.color = col; }
+        if (ctx.rich && out.style && el.style.flex && /^[\d.]+ 1 0(?:%|px)?$/.test(el.style.flex) && /flex$/.test(out.style.display || '') && out.style.flexDirection !== 'column') el.style.flex = el.style.flex.replace(/ 0(?:%|px)?$/, ' 6em');
+        if (ctx.rich && tag === 'span' && st.float === 'left' && (n.textContent || '').trim().length <= 2 && /^(?:(?:[2-9](?:\.\d+)?|[1-9]\d(?:\.\d+)?)(?:em|rem)|(?:3[2-9]|[4-9]\d|\d{3,})px)$/.test(st['font-size'] || '')) el.style.float = 'left';
         const nextCur = pgFormat(el, n, tag, !!blockTag, cur, st, ctx.rich);
         const hid0 = ctx.hidden.links;
         walk(n, el, depth + 1, nextCur, S2);
@@ -4272,18 +4375,29 @@
       else if (creator) { const by = document.createElement('div'); by.className = 'emon-iv-pg-by'; by.textContent = t('runtime.pageBy', { name: creator.slice(0, 60) }); meta.appendChild(by); }
       head.appendChild(meta); frag.appendChild(head);
       const bar = document.createElement('div'); frag.appendChild(bar);
-      const ctx = { nodes: 0, images: 0, moreImages: false, cut: false, clean, hidden: hiddenAll, links: 0, rich: true, deco: 0, shadows: 0, details: 0 };
+      const ctx = { nodes: 0, images: 0, moreImages: false, cut: false, clean, hidden: hiddenAll, links: 0, rich: true, deco: 0, shadows: 0, details: 0, census: {} };
       const secs = [];
       for (const [k1, k2, key] of [['creatorNotes', 'creator_notes', 'runtime.pageSecNotes'], ['description', '', 'runtime.pageSecDesc'], ['personality', '', 'runtime.pageSecPers'], ['scenario', '', 'runtime.pageSecScen']]) {
         const val = (typeof ch[k1] === 'string' && ch[k1]) ? ch[k1] : (k2 && typeof ch[k2] === 'string' ? ch[k2] : '');
         if (val.trim()) secs.push({ key, val, notes: k1 === 'creatorNotes' });
       }
       const any = secs.length > 0;
+      // One part of the card that cannot be drawn must never blank the whole page: it falls back to its plain words (no markup, so nothing left to go wrong).
+      const pgSafe = (val) => {
+        try { return pgRender(val, names, ctx); }
+        catch (e) {
+          try { console.error('[Image Preview] character page part', e); } catch {}
+          const f = document.createDocumentFragment();
+          try { f.appendChild(document.createTextNode(stripTagsLinear(String(val == null ? '' : val), ' ').replace(/[ \t]+/g, ' ').trim().slice(0, 20000))); } catch {}
+          diag('character page: one part could not be drawn, its plain words are shown');
+          return { frag: f, plain: true };
+        }
+      };
       const addSection = (parent, sc) => {       // a part of the card in its own labelled box
         const sec = document.createElement('div'); sec.className = 'emon-iv-pg-sec';
         const lab = document.createElement('div'); lab.className = 'emon-iv-pg-label'; lab.setAttribute('data-i18n', sc.key); lab.textContent = t(sc.key); sec.appendChild(lab);
         const box = document.createElement('div'); box.className = 'emon-iv-pg-txt';
-        const r = pgRender(sc.val, names, ctx); if (r.plain) box.classList.add('plain'); box.appendChild(r.frag);
+        const r = pgSafe(sc.val); if (r.plain) box.classList.add('plain'); box.appendChild(r.frag);
         sec.appendChild(box); parent.appendChild(sec);
       };
       const introAt = pgPickIntro(secs);
@@ -4291,7 +4405,7 @@
         // The card has its own page (pictures, boxes, collapsible parts): it comes first, drawn first (so a huge description can never use
         // up its share), and the rest of the card waits under "Card details".
         const intro = document.createElement('div'); intro.className = 'emon-iv-pg-intro emon-iv-pg-txt';
-        const r = pgRender(secs[introAt].val, names, ctx); if (r.plain) intro.classList.add('plain'); intro.appendChild(r.frag);
+        const r = pgSafe(secs[introAt].val); if (r.plain) intro.classList.add('plain'); intro.appendChild(r.frag); ctx.census.mode = r.plain ? 'plain text' : 'html';
         frag.appendChild(intro);
         const rest = secs.filter((_, k) => k !== introAt);
         if (rest.length) {
@@ -4304,6 +4418,15 @@
       } else {
         for (const sc of secs) addSection(frag, sc);
       }
+      try {
+        const c = ctx.census;
+        if (c && c.tags) {
+          const g = (k) => c[k] || 0;
+          const left = Object.keys(c).filter((k) => k.startsWith('x_') && c[k]).map((k) => k.slice(2) + ' ' + c[k]).join(', ');
+          diag('character page: ' + g('tags') + ' parts, depth ' + g('depth') + ', ' + g('details') + ' collapsible, ' + g('img') + ' pictures, ' + g('table') + ' tables, ' + g('flex') + ' flex, ' + g('grid') + ' grid, ' + g('float') + ' float, ' + g('scrollbox') + ' scroll boxes, ' + g('hid') + ' hidden by the card' + (c.mode ? ', intro as ' + c.mode : '') +
+            ' | drawn: ' + ctx.nodes + ' parts, ' + ctx.details + ' collapsible, ' + ctx.images + ' pictures' + (left ? ' | not run or drawn here: ' + left : ''));
+        }
+      } catch {}
       if (!any) { const e = document.createElement('div'); e.className = 'emon-iv-pg-empty'; e.setAttribute('data-i18n', 'runtime.pageEmpty'); e.textContent = t('runtime.pageEmpty'); frag.appendChild(e); }
       {
         const hid = hiddenAll.ads + hiddenAll.links + hiddenAll.stamps + hiddenAll.creator;
@@ -5827,7 +5950,7 @@
     { id: 'pics', title: 'runtime.hubPics', items: [
       { icon: '🖼️', label: 'runtime.galTitle', hint: 'runtime.hubGalleryHint', go: () => galOpen() },
       { icon: '🔎', label: 'actions.scanChat', go: () => requireTerms(() => scanChatForImages()) },
-      { icon: '🗿', label: 'actions.characterPage', go: () => requireTerms(() => openCharacterPage()) },
+      { get icon() { return charIconGlyph(); }, label: 'actions.characterPage', go: () => requireTerms(() => openCharacterPage()) },
       { icon: '🌐', label: 'actions.webPreview', go: () => openWebPreview('') }] },
     { id: 'tidy', title: 'runtime.hubTidy', items: [
       { icon: '🗑️', label: 'actions.openRecycleBin', go: () => requireTerms(() => { openRecycleBin(); }) },
