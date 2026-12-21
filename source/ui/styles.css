@@ -663,3 +663,22 @@ body:has(.emon-iv-modal.show) #emon-iv-root #emon-iv-panel::before{animation-pla
 .emon-iv-pg-more[open]>summary::after{transform:rotate(180deg)}
 .emon-iv-pg-more>.emon-iv-pg-sec{margin:0 10px 10px}
 @media (prefers-reduced-motion: reduce){.emon-iv-pg-txt details.emon-iv-pg-det>summary::after,.emon-iv-pg-more>summary::after{transition:none}}
+/* Character Library */
+.emon-iv-lib-card{width:min(520px,100%);max-height:min(88vh,100%);display:flex;flex-direction:column;padding:14px}
+.emon-iv-lib-card>*{flex-shrink:0}
+.emon-iv-lib-q{width:100%;box-sizing:border-box;border:1px solid #ffffff18;background:#ffffff0c;color:var(--iv-ink,#fff);border-radius:10px;padding:9px 11px;margin:6px 0;font-size:calc(13px * var(--emon-iv-ts,1))}
+.emon-iv-lib-count{min-height:1.2em;margin:0 2px 6px;font-size:calc(11px * var(--emon-iv-ts,1));opacity:.65}
+.emon-iv-lib-list{flex:1 1 auto;min-height:120px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:1px}
+.emon-iv-lib-list>*{flex-shrink:0}
+.emon-iv-lib-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:7px 10px;text-align:left;border:1px solid #ffffff14;background:#ffffff08;color:var(--iv-ink,#fff);border-radius:12px}
+.emon-iv-lib-row .pic{position:relative;flex:none;width:38px;height:38px;border-radius:12px;overflow:hidden;background:#ffffff10;display:flex;align-items:center;justify-content:center;font-weight:800}
+.emon-iv-lib-row .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.emon-iv-lib-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(14px * var(--emon-iv-ts,1));font-weight:650}
+.emon-iv-lib-status{padding:18px 8px;text-align:center;opacity:.7;font-size:calc(13px * var(--emon-iv-ts,1))}
+.emon-iv-lib-bar{display:flex;gap:8px;align-items:center;margin:6px 0}
+.emon-iv-lib-bar .emon-iv-lib-q{width:auto;flex:1 1 auto;min-width:0;margin:0}
+.emon-iv-lib-go{flex:none;border:1px solid #a78bfa;background:#8b5cf6;color:var(--iv-ink,#fff);border-radius:10px;padding:9px 14px;font-size:calc(13px * var(--emon-iv-ts,1));font-weight:700}
+.emon-iv-lib-sub{display:flex;align-items:center;gap:8px;margin:0 2px 6px}
+.emon-iv-lib-sub .emon-iv-lib-count{flex:1 1 auto;min-width:0;margin:0}
+.emon-iv-lib-act{flex:none;border:1px solid #ffffff18;background:#ffffff0c;color:var(--iv-ink,#fff);border-radius:10px;padding:6px 10px;font-size:calc(11px * var(--emon-iv-ts,1))}
+.emon-iv-lib-label{padding:2px 4px;font-size:calc(11px * var(--emon-iv-ts,1));opacity:.65;letter-spacing:.04em}

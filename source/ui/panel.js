@@ -1,3 +1,4 @@
+/* Image Preview — Copyright (c) 2026 silent000 (Emon) — MIT License (the LICENSE file in this package). Official releases come from Emon's own GitHub (mrsae123) and Tavo Hub account. */
 (() => {
   // Tavo may mount a new copy of this fragment before it removes the old one, so two roots can exist for a moment: take the first one
   // no earlier run has wired up (document.getElementById would hand back the old, already-wired one and leave the new copy dead).
@@ -15,6 +16,7 @@
   // nothing else). Pins that come back within a few seconds after that return quietly, like after a re-mount.
   const ALIVE_KEY = 'emonIvAlive';
   let prevAlive = null;
+  let prevBox = null;          // the black-box note of the page before this one (see boxRead below); filled in once at start
   try { const raw = window.sessionStorage && window.sessionStorage.getItem(ALIVE_KEY); const v = raw ? JSON.parse(raw) : null; if (v && Number.isFinite(v.at) && Number.isFinite(v.n)) prevAlive = v; } catch {}
   if (prevAlive) diag('previous page of this panel was alive ' + Math.max(0, Math.round((Date.now() - prevAlive.at) / 1000)) + 's ago, pins ' + prevAlive.n);
   function aliveBeat() { try { window.sessionStorage.setItem(ALIVE_KEY, JSON.stringify({ at: Date.now(), n: pins.length })); } catch {} }     // a count and a time, nothing else
@@ -35,7 +37,47 @@
     winOn(name, (e) => { try { e.stopImmediatePropagation(); } catch {} run(e); }, { capture: true });
   };
   const offOnAbort = (off) => { if (typeof off === 'function') life.signal.addEventListener('abort', () => { try { off(); } catch {} }, { once: true }); };
-  life.signal.addEventListener('abort', () => { try { const gone = document.querySelectorAll('[data-emon-pin]'); window.__emonIvHadPins = { n: gone.length, at: Date.now() }; gone.forEach(n => n.remove()); diag('unmount, pins removed ' + gone.length); } catch {} }, { once: true });
+  life.signal.addEventListener('abort', () => {
+    try {
+      const gone = document.querySelectorAll('[data-emon-pin]');
+      window.__emonIvHadPins = { n: gone.length, at: Date.now() };
+      // A newer copy of the panel is starting. The pictures that have finished loading are kept for it (renderPin takes them back by their address), so a re-mount
+      // does not make every pin ask for its picture again. What nobody takes within 3 seconds is let go.
+      const keep = [];
+      gone.forEach(n => { try { const im = n.querySelector('img'); if (im && im.complete && im.naturalWidth > 0 && im.getAttribute('src')) keep.push(im); } catch {} n.remove(); });
+      const lot = { at: Date.now(), imgs: keep };
+      window.__emonIvParked = lot;
+      setTimeout(() => { if (window.__emonIvParked === lot) window.__emonIvParked = null; }, 3000);
+      diag('unmount, pins removed ' + gone.length + (keep.length ? ', ' + keep.length + ' loaded picture(s) kept for the next copy' : ''));
+    } catch {}
+  }, { once: true });
+  // The loaded picture an older copy left for this address (once), or null.
+  function takeParked(src) {
+    try {
+      const lot = window.__emonIvParked;
+      if (!lot || !Array.isArray(lot.imgs) || Date.now() - lot.at > 3000) return null;
+      const i = lot.imgs.findIndex(im => im.getAttribute('src') === src);
+      return i < 0 ? null : lot.imgs.splice(i, 1)[0];
+    } catch { return null; }
+  }
+  // One tap, one action. The two floating buttons act when the finger lifts (so they can also be dragged). The browser then still sends one "click" for the
+  // same tap, and it lands on whatever has just opened under the finger (measured in a real browser: it arrives on the new page). This eats that one click,
+  // and only that one: the first click within 0.7 s and 48 px of the lift. The listener removes itself.
+  function swallowTapEcho(e) {
+    try {
+      const x = e && Number.isFinite(e.clientX) ? e.clientX : NaN, y = e && Number.isFinite(e.clientY) ? e.clientY : NaN;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;        // without a place there is nothing to compare a click with: do not guess
+      let timer = 0;
+      const off = () => { clearTimeout(timer); document.removeEventListener('click', eat, true); };
+      const eat = (ev) => {
+        if (!(Math.hypot(ev.clientX - x, ev.clientY - y) <= 48)) return;      // only a click at the same spot is the echo; any other click (or one we cannot place) goes through
+        off();
+        try { ev.stopPropagation(); ev.preventDefault(); } catch {}
+      };
+      document.addEventListener('click', eat, { capture: true, signal: life.signal });
+      timer = setTimeout(off, 700);
+    } catch {}
+  }
 
   const fab = byId('emon-iv-fab');
   const panel = byId('emon-iv-panel');
@@ -253,6 +295,7 @@
     const L = readUiLang();
     if (L !== uiLangNow) { uiLangNow = L; try { refreshLanguage(); } catch {} }
     try { syncCharShortcut(); } catch {}
+    try { syncLibSetting(); } catch {}
   }
 
   // The screen's real size, ignoring the on-screen keyboard. While the keyboard is open the page is shorter; anything sized or
@@ -2092,6 +2135,7 @@
   }
 
   function renderPin(p, animate = true) {
+    const kept = takeParked(p.src);          // a re-mount hands over the picture it had already loaded
     const el = document.createElement('div');
     el.className = 'emon-iv-pinned';
     el.dataset.emonPin = p.id;
@@ -2107,18 +2151,21 @@
         <button data-act="full" aria-label="${esc(t('runtime.fullscreen'))}">⛶</button>
         <button data-act="remove" aria-label="${esc(t('runtime.remove'))}">×</button>
       </div>
-      <img src="${esc(p.src)}" alt="" referrerpolicy="no-referrer">
+      ${kept ? '<img alt="" referrerpolicy="no-referrer">' : `<img src="${esc(p.src)}" alt="" referrerpolicy="no-referrer">`}
       <div class="sizebadge"></div>
       <div class="grip"></div>
     `;
     // The TV-turn-on effect is for a picture you have just pinned (or the first time a chat opens), not for pins that come back after a re-mount.
     if (animate) el.classList.add('emon-iv-spawn');
+    if (kept) { kept.removeAttribute('style'); el.querySelector('img').replaceWith(kept); }      // same loaded picture, new pin around it
     const pinImg = el.querySelector('img');
     if (Number(p.ar) > 0) pinImg.style.aspectRatio = String(p.ar);     // right size from the first frame, so a re-created pin does not jump when its picture loads
-    pinImg.addEventListener('load', () => {
+    const noteShape = () => {
       const nw = pinImg.naturalWidth, nh = pinImg.naturalHeight;
       if (nw > 0 && nh > 0) { const ar = Math.round((nw / nh) * 1000) / 1000; if (p.ar !== ar) { p.ar = ar; pinImg.style.aspectRatio = String(ar); queuePinsSave(); } }
-    });
+    };
+    pinImg.addEventListener('load', noteShape, { signal: life.signal });     // released with this copy, so a picture handed on never reports to an old copy
+    if (kept) noteShape();
     document.body.appendChild(el);
     if (animate) { el.addEventListener('animationend', () => el.classList.remove('emon-iv-spawn'), {once:true}); setTimeout(() => el.classList.remove('emon-iv-spawn'), 900); }   // the effect lasts .5s: the class never stays
     bindPinDrag(el,p);
@@ -3509,7 +3556,7 @@
   const PG_SKIP = new Set(['script','style','iframe','object','embed','noscript','template','svg','math','link','meta','base','form','button','input','textarea','select','option','audio','video','source','track','canvas','head','title','frame','frameset','applet','dialog']);
   const PG_BLOCK = { p:'p', div:'div', section:'div', article:'div', center:'div', header:'div', footer:'div', main:'div', aside:'div', nav:'div', figure:'div', figcaption:'div', blockquote:'blockquote', pre:'pre', h1:'h3', h2:'h3', h3:'h4', h4:'h4', h5:'h5', h6:'h5', ul:'ul', ol:'ol', li:'li', table:'div', tbody:'div', thead:'div', tfoot:'div', tr:'div', dl:'div', dd:'div', details:'div' };
   const PG_INLINE = { strong:'strong', b:'strong', em:'em', i:'em', cite:'em', u:'u', s:'s', strike:'s', del:'s', code:'code', kbd:'code', samp:'code', span:'span', font:'span', small:'small', sub:'sub', sup:'sup', mark:'span', a:'span', abbr:'span', q:'span', td:'span', th:'span', dt:'strong', summary:'strong', label:'span' };
-  let pageSeq = 0, pageCharId = null;
+  let pageSeq = 0, pageCharId = null, pageFromLib = false;
   const PG_MAX_DETAILS = 80;     // collapsible parts drawn from one card; beyond this their words are shown open and flat
   const PG_INTRO_MIN = 5;        // how page-like a text must be to open the Character page as the card's own "Intro"
   // How much a text reads like a designed page: pictures and collapsible parts count most, then boxes, headings and rules.
@@ -4341,19 +4388,23 @@
       pageChars.appendChild(b);
     }
   }
-  async function openCharacterPage(wantId) {
-    if (!termsAgreed()) { requireTerms(() => openCharacterPage(wantId)); return; }
+  async function openCharacterPage(wantId, fromLib) {
+    if (!termsAgreed()) { requireTerms(() => openCharacterPage(wantId, fromLib)); return; }
+    // A second plain "open" while the page is already showing and was opened a moment ago (a second tap while it is still arriving) changes nothing.
+    // Choosing a character inside the page (wantId) is never held back.
+    if (wantId == null && pageEl.classList.contains('show') && Date.now() - (_openedAt.get(pageEl) || 0) < 800) return;
+    pageFromLib = !!fromLib;      // opened from the Character Library: closing the page brings the library back
     const seq = ++pageSeq;
     if (panel.classList.contains('open')) setPanelOpen(false);   // the main panel steps aside while the Character page is open
     showModal(pageEl);
     try {
       const chat = await tavo.chat.current();
       if (seq !== pageSeq) return;
-      const list = Array.isArray(chat && chat.characters) ? chat.characters.filter(c => c && c.id != null) : [];
+      const list = fromLib ? [{ id: wantId }] : Array.isArray(chat && chat.characters) ? chat.characters.filter(c => c && c.id != null) : [];      // from the library: exactly the one that was tapped
       if (!list.length) { pageChars.innerHTML = ''; pageBody.innerHTML = pgEmpty('runtime.pageNoChar'); return; }
       const has = (v) => v != null && list.some(c => String(c.id) === String(v));
       const id = has(wantId) ? wantId : has(pageCharId) ? pageCharId : list[0].id;
-      pageCharId = id;
+      if (!fromLib) pageCharId = id;
       pgChips(list, id);
       const ch = await tavo.character.get(Number(id));
       if (seq !== pageSeq) return;
@@ -4448,10 +4499,251 @@
     }
   }
   if (pageBtn) pageBtn.onclick = () => openCharacterPage();
-  if (pageCloseBtn) pageCloseBtn.onclick = () => hideModal(pageEl);
+  // A page that was opened from the Character Library goes back to the library when it is closed (opening a pop-up closes every other one, so the library has to be shown again).
+  function closeCharacterPage() {
+    const back = pageFromLib; pageFromLib = false;
+    hideModal(pageEl);
+    if (back) libBack();
+  }
+  if (pageCloseBtn) pageCloseBtn.onclick = closeCharacterPage;
   const pageClose2Btn = byId('emon-iv-page-close2');
-  if (pageClose2Btn) pageClose2Btn.onclick = () => hideModal(pageEl);
-  bindBackdropClose(pageEl, () => hideModal(pageEl));
+  if (pageClose2Btn) pageClose2Btn.onclick = closeCharacterPage;
+  bindBackdropClose(pageEl, closeCharacterPage);
+
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+  //  Character Library — find a character that is already inside Tavo by its name, read-only. It stays off until it is switched on in the settings.
+  //  Tavo cannot hand over its characters a page at a time: tavo.character.all() returns the whole list in one go, and with thousands of characters on a phone that froze
+  //  Tavo (3.1.0). So this never asks for the list. It shows the characters of this chat (tavo.chat.current) and, for a name that is typed and searched for, asks Tavo
+  //  only for the characters that match (tavo.character.find), one question at a time. The one you tap is read by the Character page (tavo.character.get).
+  //  Nothing is created, changed or sent anywhere, and nothing that was found is kept: it is let go when the library is closed.
+  //  A search that never finishes (Tavo froze, or was closed during it) leaves a small mark, and the next copy of the panel waits for a tap before it searches again.
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════
+  const libEl = byId('emon-iv-lib'), libList = byId('emon-iv-lib-list'), libQ = byId('emon-iv-lib-q'), libCount = byId('emon-iv-lib-count');
+  const libMore = byId('emon-iv-lib-more'), libCloseBtn = byId('emon-iv-lib-close'), libClose2Btn = byId('emon-iv-lib-close2'), libBtn = byId('emon-iv-lib-btn');
+  const libGoBtn = byId('emon-iv-lib-go'), libAct = byId('emon-iv-lib-act');
+  const LIB_PAGE = 30, LIB_KEEP = 200, LIB_PICS = 3, LIB_SLOW_MS = 6000, LIB_CALL_VAR = 'emonIvLibCall';
+  const LIB_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);      // tells this copy of the panel from an earlier one
+  let libRows = [], libChat = [], libShown = 0, libSeq = 0, libOpenSeq = 0, libIO = null, libEager = 0, libTimer = 0, libSlowTimer = 0, libScroll = 0, libTruncated = false;
+  let libMode = 'idle', libBusy = false, libCur = null, libWait = null, libPaused = false, libGuardP = null, libActMode = '', libOn = null, libScrollT = 0, libMoving = false;
+  const libPicQ = [], libPicLive = new Set();
+  life.signal.addEventListener('abort', () => { try { clearTimeout(libTimer); clearTimeout(libSlowTimer); clearTimeout(libScrollT); if (libIO) libIO.disconnect(); libPicQ.length = 0; libPicLive.clear(); } catch {} }, { once: true });
+  const libEnabled = () => { try { return !!tavo.plugin.config.get('characterLibrary'); } catch { return false; } };
+  const libQuery = () => String(libQ.value || '').slice(0, 200).replace(/\s+/g, ' ').trim().slice(0, 80);
+  const libMinOk = (q) => Array.from(q).length >= (/[^\x00-\x7f]/.test(q) ? 2 : 3);      // a name in another script can be two letters long
+  const libTitle = (s) => s.split(' ').map((w) => { const a = Array.from(w); return a.length ? a[0].toUpperCase() + a.slice(1).join('') : w; }).join(' ');
+  const libCountText = () => t('runtime.libCount', { shown: libShown, n: String(libRows.length) + (libTruncated ? '+' : '') });
+  function libClean(c) {      // only the name and the picture address are taken from a card; everything else in it is dropped here
+    if (!c || typeof c !== 'object') return null;
+    const n = Number(c.id);
+    if (!Number.isInteger(n) || n <= 0) return null;
+    return { id: n, name: String(c.name == null ? '' : c.name).slice(0, 400).replace(/\s+/g, ' ').trim().slice(0, 80) || '…', avatar: safeAvatarSrc(String(c.avatar == null ? '' : c.avatar).slice(0, 2000)) };
+  }
+  function libClear() {
+    libPicQ.length = 0;
+    for (const im of [...libPicLive]) { try { im.removeAttribute('src'); } catch {} }
+    libPicLive.clear();
+    try { if (libIO) libIO.disconnect(); } catch {}
+    libIO = null; libEager = 0; libShown = 0;
+    libList.textContent = ''; libList.scrollTop = 0;
+  }
+  function libStatus(text) {
+    libClear();
+    const d = document.createElement('div'); d.className = 'emon-iv-lib-status'; d.textContent = text; libList.appendChild(d);
+  }
+  // Pictures: asked for only while their row is near the screen, never more than LIB_PICS at a time (a card picture can be several MB), not while the list is moving, and let go when the row is far away.
+  function libPicPump() {
+    if (libMoving) return;      // nothing is loaded while the list is moving: the rows still on screen when it stops get their pictures
+    while (libPicLive.size < LIB_PICS && libPicQ.length) {
+      const im = libPicQ.shift();
+      if (!im.isConnected || im.getAttribute('src') || !im.dataset.src) continue;
+      libPicLive.add(im);
+      const done = () => { im.removeEventListener('load', done); im.removeEventListener('error', done); if (libPicLive.delete(im)) libPicPump(); };
+      im.addEventListener('load', done); im.addEventListener('error', done);
+      im.src = im.dataset.src;
+    }
+  }
+  function libPicDrop(im) {      // the row left the screen: its picture is let go and any wait for it ends
+    const i = libPicQ.indexOf(im); if (i >= 0) libPicQ.splice(i, 1);
+    if (im.getAttribute('src')) im.removeAttribute('src');
+    if (libPicLive.delete(im)) libPicPump();
+  }
+  function libWatch(im) {
+    if (!libIO && typeof IntersectionObserver === 'function') {
+      try {
+        libIO = new IntersectionObserver((es) => {
+          for (const e of es) {
+            const x = e.target;
+            if (e.isIntersecting) { if (!x.getAttribute('src') && x.dataset.src && !libPicQ.includes(x)) libPicQ.push(x); }
+            else libPicDrop(x);
+          }
+          libPicPump();
+        }, { root: libList, rootMargin: '160px 0px' });
+      } catch { libIO = null; }
+    }
+    if (libIO) libIO.observe(im);
+    else if (libEager++ < 12) libPicQ.push(im);      // a browser without the observer: only the first rows get their picture (asked for once the rows are on the page, in libRender)
+  }
+  function libRow(c) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'emon-iv-lib-row'; b.dataset.id = String(c.id);
+    const pic = document.createElement('span'); pic.className = 'pic'; pic.textContent = Array.from(c.name)[0] || '•';      // the first letter shows until (and unless) the picture arrives
+    if (c.avatar) {
+      const im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer'; im.dataset.src = c.avatar;
+      im.addEventListener('error', () => { im.remove(); });
+      pic.appendChild(im); libWatch(im);
+    }
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = c.name;
+    b.append(pic, nm);
+    b.onclick = () => libPick(c.id);
+    return b;
+  }
+  function libRender(more, label) {      // one page of rows at a time (LIB_PAGE); "Show more" adds the next page
+    if (!more) {
+      libClear();
+      if (label) { const d = document.createElement('div'); d.className = 'emon-iv-lib-label'; d.textContent = label; libList.appendChild(d); }
+    }
+    const frag = document.createDocumentFragment();
+    for (const c of libRows.slice(libShown, libShown + LIB_PAGE)) frag.appendChild(libRow(c));
+    libShown = Math.min(libRows.length, libShown + LIB_PAGE);
+    libList.appendChild(frag);
+    libPicPump();      // (no observer: the first rows' pictures start now that the rows are on the page)
+    libMore.hidden = libShown >= libRows.length;
+  }
+  function libShowPaused() { libCount.textContent = t('runtime.libPaused'); libActMode = 'retry'; libAct.textContent = t('runtime.libRetry'); libAct.hidden = false; }
+  function libIdle() {      // nothing searched for: the characters of this chat and a line that says how to search; Tavo is not asked for anything
+    libMode = 'idle'; libTruncated = false; libRows = libChat.slice(); libAct.hidden = true; libActMode = '';
+    if (libRows.length) { libRender(false, t('runtime.libThisChat')); libCount.textContent = t('runtime.libHint'); }
+    else { libStatus(t('runtime.libHint')); libCount.textContent = ''; libMore.hidden = true; }
+    if (libPaused) libShowPaused();
+  }
+  // A mark is kept while a search is out. If the page that made it is gone and the mark is still there, Tavo froze or was closed during that search: wait for a tap.
+  function libGuard() {
+    if (!libGuardP) libGuardP = (async () => {
+      let m = null;
+      try { m = await tavo.variable.get(LIB_CALL_VAR, 'global'); } catch {}
+      if (m && typeof m === 'object' && typeof m.id === 'string' && m.id !== LIB_ID) { libPaused = true; diag('character library: a search did not finish last time (Tavo may have frozen); searching waits for a tap'); }
+    })();
+    return libGuardP;
+  }
+  async function libMark(on) {
+    try { if (on) await tavo.variable.set(LIB_CALL_VAR, { id: LIB_ID, t: Date.now() }, 'global'); else await tavo.variable.unset(LIB_CALL_VAR, 'global'); } catch {}
+  }
+  function libArmSlow() { clearTimeout(libSlowTimer); libSlowTimer = setTimeout(() => { if (libBusy && libEl.classList.contains('show')) libStatus(t('runtime.libSlow')); }, LIB_SLOW_MS); }
+  async function libRun(q, mode) {
+    const seq = ++libSeq;
+    libBusy = true; libCur = { q, mode, seq }; libWait = null; libMode = 'search'; libTruncated = false;
+    libCount.textContent = ''; libMore.hidden = true; libAct.hidden = true; libActMode = '';
+    libStatus(t('runtime.libLoading')); libArmSlow();
+    const t0 = performance.now(); let asked = 0, res = null;
+    await libMark(true);
+    diag('character library: search started (' + Array.from(q).length + ' letters, ' + (mode === 'contains' ? 'anywhere in the name' : 'start of the name') + ')');
+    try {
+      const names = [q]; const tc = libTitle(q); if (tc !== q) names.push(tc);      // Tavo may care about capital letters: a second ask is made only when the first found nothing
+      for (const name of names) {
+        if (seq !== libSeq) break;
+        asked++;
+        const r = await tavo.character.find(name, { match: mode });
+        if (!Array.isArray(r)) { res = null; break; }
+        res = r;
+        if (r.length) break;
+      }
+    } catch (e) { res = null; try { console.error('[Image Preview] character library', e); } catch {} }
+    const ms = Math.round(performance.now() - t0);
+    libBusy = false; libCur = null; clearTimeout(libSlowTimer);
+    libMark(false);
+    const waiting = libWait; libWait = null;
+    if (life.signal.aborted) return;
+    if (waiting && libEl.classList.contains('show')) { libRun(waiting.q, waiting.mode); return; }      // a newer question is waiting: this answer is old
+    if (seq !== libSeq) { diag('character library: a search ended after the library was closed (' + asked + ' asked, ' + ms + ' ms); nothing was drawn'); return; }
+    if (res === null) { libStatus(t('runtime.libFail')); libCount.textContent = ''; diag('character library: the search failed after ' + ms + ' ms'); return; }
+    const seen = new Set(); libRows = [];
+    for (const c of res) {      // at most LIB_KEEP are kept, and of each only its name and picture address
+      const x = libClean(c);
+      if (!x || seen.has(x.id)) continue;
+      seen.add(x.id); libRows.push(x);
+      if (libRows.length >= LIB_KEEP) break;
+    }
+    libTruncated = res.length > LIB_KEEP;
+    diag('character library: ' + libRows.length + ' found' + (libTruncated ? ' (of ' + res.length + ')' : '') + ', ' + asked + (asked === 1 ? ' ask, ' : ' asks, ') + ms + ' ms');
+    libAct.hidden = true; libActMode = '';
+    if (mode !== 'contains') { libAct.textContent = t('runtime.libAny'); libAct.hidden = false; libActMode = 'any'; }
+    if (!libRows.length) { libStatus(t('runtime.libNoMatch')); libCount.textContent = ''; return; }
+    libRender(false);
+    libCount.textContent = libCountText();
+  }
+  async function libGo(mode) {
+    if (!libEnabled() || !libEl.classList.contains('show')) return;
+    const q = libQuery();
+    if (!libMinOk(q)) { libCount.textContent = t('runtime.libHint'); return; }      // too short to be worth asking Tavo: nothing is asked
+    await libGuard();
+    if (!libEl.classList.contains('show')) return;
+    if (libPaused) { libShowPaused(); return; }
+    const same = (x) => !!x && x.q === q && x.mode === mode;
+    if (libBusy) {
+      if (same(libCur) && libCur.seq === libSeq) return;      // that very question is already on its way and will be drawn
+      if (same(libWait)) return;
+      libWait = { q, mode }; libStatus(t('runtime.libLoading')); libArmSlow(); return;      // one question at a time: the newest waits for its turn
+    }
+    libRun(q, mode);
+  }
+  async function libOpen() {
+    if (!libEnabled()) return;
+    if (!termsAgreed()) { requireTerms(() => libOpen()); return; }
+    if (libEl.classList.contains('show') && Date.now() - (_openedAt.get(libEl) || 0) < 800) return;      // a second tap while it is arriving changes nothing
+    if (panel.classList.contains('open')) setPanelOpen(false);      // the main panel steps aside, as it does for the Character page
+    const seq = ++libOpenSeq;
+    clearTimeout(libTimer);
+    libQ.value = ''; libQ.placeholder = t('runtime.libSearch'); libChat = [];
+    libIdle();
+    showModal(libEl);
+    diag('character library opened');
+    libGuard().then(() => { if (libPaused && seq === libOpenSeq && libMode === 'idle') libShowPaused(); });
+    let chat = null;
+    try { chat = await tavo.chat.current(); } catch {}
+    if (seq !== libOpenSeq || libMode !== 'idle' || life.signal.aborted) return;
+    const rows = [];
+    for (const c of (Array.isArray(chat && chat.characters) ? chat.characters : []).slice(0, 60)) { const x = libClean(c); if (x) rows.push(x); }
+    libChat = rows;
+    libIdle();
+  }
+  function libBack() {      // from a character page back to the same results: same search, same place
+    if (!libEnabled()) return;
+    showModal(libEl);
+    libList.scrollTop = libScroll;
+  }
+  function libPick(id) { libScroll = libList.scrollTop; openCharacterPage(id, true); }
+  function libRelease() {
+    libSeq++; libWait = null; libMode = 'idle'; libRows = []; libChat = []; libTruncated = false;
+    clearTimeout(libSlowTimer);
+    libClear(); libCount.textContent = ''; libQ.value = ''; libMore.hidden = true; libAct.hidden = true; libActMode = '';
+  }
+  function libClose() {
+    hideModal(libEl);
+    clearTimeout(libTimer);
+    libTimer = setTimeout(() => { if (!libEl.classList.contains('show')) libRelease(); }, 600);      // after the closing animation everything is let go
+  }
+  function syncLibSetting() {      // the button is there only while the setting is on; turning it off closes an open library
+    const on = libEnabled();
+    if (on === libOn) return;
+    libOn = on;
+    if (libBtn) { libBtn.hidden = !on; libBtn.style.display = on ? '' : 'none'; }
+    if (!on && libEl.classList.contains('show')) libClose();
+  }
+  if (libBtn) libBtn.onclick = () => libOpen();
+  if (libCloseBtn) libCloseBtn.onclick = libClose;
+  if (libClose2Btn) libClose2Btn.onclick = libClose;
+  bindBackdropClose(libEl, libClose);
+  if (libList) libList.addEventListener('scroll', () => { libMoving = true; clearTimeout(libScrollT); libScrollT = setTimeout(() => { libMoving = false; libPicPump(); }, 140); }, { passive: true, signal: life.signal });
+  if (libMore) libMore.onclick = () => { libRender(true); if (libMode === 'search') libCount.textContent = libCountText(); };
+  if (libGoBtn) libGoBtn.onclick = () => libGo('prefix');
+  if (libAct) libAct.onclick = () => {
+    if (libActMode === 'retry') { libPaused = false; libMark(false); libAct.hidden = true; libActMode = ''; libCount.textContent = t('runtime.libHint'); diag('character library: searching allowed again'); }
+    else if (libActMode === 'any') libGo('contains');
+  };
+  if (libQ) {
+    libQ.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); libGo('prefix'); } };
+    libQ.oninput = () => { if (!libQuery() && libMode === 'search' && !libBusy) libIdle(); };      // the box was emptied: back to this chat's characters, nothing is asked
+  }
+  try { syncLibSetting(); } catch {}
 
   // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════
   //  Page view — look at a web page's pictures and words without leaving Tavo.
@@ -6172,7 +6464,10 @@
     // Pins coming back after a re-mount (a chat switch, a plugin reload, or Tavo mounting the panel again) return silently: same place, same size,
     // no TV-turn-on effect. That effect stays for a picture you have just pinned and for the first time a chat opens.
     const had=window.__emonIvHadPins; window.__emonIvHadPins=null;
-    const quiet=!!(had&&had.n>0&&Date.now()-had.at<5000) || !!(prevAlive&&prevAlive.n>0&&Date.now()-prevAlive.at<15000);
+    // A page that started after one that never said goodbye (no "page leaving" was written: the system ended it, for example after a long idle) is not
+    // "the first time a chat opens" either: its pins return quietly too, so a restart cannot look like the pictures being switched on again.
+    const unexplained=!!(prevBox&&prevBox.n>0&&prevBox.bye!==1);
+    const quiet=!!(had&&had.n>0&&Date.now()-had.at<5000) || !!(prevAlive&&prevAlive.n>0&&Date.now()-prevAlive.at<15000) || unexplained;
     pins=[]; pinsOverflow=[];
     if(cfg().rememberPins){
       try{
@@ -6184,7 +6479,7 @@
           pinsOverflow=all.slice(MAX_PINS).map(({id,...rest})=>rest);   // beyond the limit: kept safe, not drawn
           pins.forEach(keepPinReachable);
           pins.forEach(p=>renderPin(p,!quiet));
-          diag('pins restored '+pins.length+(quiet?', silently':', with the turn-on effect'));
+          diag('pins restored '+pins.length+(quiet?', silently':', with the turn-on effect')+(unexplained?' (the page before this one ended without saying goodbye)':''));
           if(pinsOverflow.length) setTimeout(()=>{ try{ tavo.utils.toast(t('runtime.pinsWaiting',{n:pinsOverflow.length})); }catch{} },700);
         }
       }catch{}
@@ -6246,10 +6541,11 @@
     panel.classList.add('closing'); panel.classList.remove('open');
     _panelTimer = setTimeout(()=>panel.classList.remove('closing'), 360);
   }
-  const fabEnd=()=>{
+  const fabEnd=(e)=>{
     if(!fabDown) return;
     fabDown=false;
     if(!fabDragging){
+      swallowTapEcho(e);
       try{ syncSettings(); }catch{}
       if(panel.classList.contains('open')) setPanelOpen(false);
       else requireTerms(()=>setPanelOpen(true));      // the first tap asks for the quick agreement; nothing opens before it
@@ -8231,11 +8527,12 @@
       cbPlace(cbOX+dx,cbOY+dy,true);
       e.preventDefault();
     });
-    charBtn.addEventListener('pointerup',()=>{
+    charBtn.addEventListener('pointerup',(e)=>{
       if(!cbDown) return;
       cbDown=false;
       cbPeek(1200);
       if(cbDrag){ cbDrag=false; const r=charBtn.getBoundingClientRect(); try{tavo.set(CHAR_POS_VAR,{x:r.left,y:r.top},'global');}catch{} return; }
+      swallowTapEcho(e);
       syncSettings();
       requireTerms(()=>openCharacterPage());       // same agreement step as every other feature
     });
@@ -8353,7 +8650,8 @@
     } catch {}
   };
   const boxClean = (x) => String(x).replace(/[^\x20-\x7e]/g, '?').slice(0, 140);
-  const boxRec = () => ({ v: 1, at: Date.now(), born: BORN, up: Math.round(performance.now() / 1000), n: pins.length, m: window.__emonIvMounts || 1, mem: boxMem.slice(), lines: DIAG.slice(-14).map(boxClean) });
+  let boxBye = false;     // true only after "pagehide": the page said goodbye, so the next page knows nobody was cut off
+  const boxRec = () => ({ v: 1, at: Date.now(), born: BORN, up: Math.round(performance.now() / 1000), n: pins.length, m: window.__emonIvMounts || 1, mem: boxMem.slice(), lines: DIAG.slice(-14).map(boxClean), bye: boxBye ? 1 : 0 });
   let boxLast = 0, boxSig = '', boxLater = 0;
   // mode 0: routine (at most every 11 s unless there is a new line), 1: after an event (at most every 0.8 s; a held-back one is done a moment later), 2: now (the page is going away)
   const boxSave = (mode) => {
@@ -8383,6 +8681,7 @@
   // A page that is not this one (a new window, not a re-mount in the same one) left a note a little while ago: say what it saw last.
   try {
     const pb = boxRead(), nowMs = Date.now();
+    if (pb && pb.born !== BORN && pb.at < nowMs + 60000) prevBox = pb;      // the page before this one, however long ago it was
     if (pb && pb.born !== BORN && nowMs - pb.at < 3600000 && pb.at < nowMs + 60000) {
       diag('previous page: lived ' + Math.round(pb.up) + 's, last seen ' + Math.max(0, Math.round((nowMs - pb.at) / 1000)) + 's ago, pins ' + Math.round(pb.n) + ', mounted ' + Math.round(Number(pb.m) || 1) + ' time(s)');
       (Array.isArray(pb.mem) ? pb.mem : []).slice(-2).forEach((m) => { if (Array.isArray(m) && m.length === 5 && m.every(Number.isFinite)) diag('previous page at ' + Math.round(m[0]) + 's: ' + memText({ h: m[1] || null, l: m[2], p: m[3], k: m[4] })); });
@@ -8520,7 +8819,7 @@
   try {
     document.addEventListener('freeze', () => { diag('page frozen by the system'); boxSave(2); }, { signal: life.signal });
     document.addEventListener('resume', () => diag('page resumed after a freeze'), { signal: life.signal });
-    winOn('pageshow', (e) => { if (e && e.persisted) diag('page shown again from memory'); });
+    winOn('pageshow', (e) => { if (e && e.persisted) { boxBye = false; diag('page shown again from memory'); } });
   } catch {}
   // The heartbeat the check above reads: written once the pins are on screen, every few seconds while the page is in front, and when it goes away.
   // The black box is written with it (at most every 11 s when nothing new happened), and memory is sampled every 10 s (a log line each minute).
@@ -8532,7 +8831,7 @@
   const memFirst = setTimeout(() => memTick(true), 3000);        // once the pictures have had time to load
   offOnAbort(() => clearTimeout(memFirst));
   document.addEventListener('visibilitychange', () => { if (document.hidden) aliveBeat(); }, { signal: life.signal });
-  winOn('pagehide', (e) => { diag('page leaving' + (e && e.persisted ? ', kept in memory' : '')); aliveBeat(); boxSave(2); });
+  winOn('pagehide', (e) => { boxBye = true; diag('page leaving' + (e && e.persisted ? ', kept in memory' : '')); aliveBeat(); boxSave(2); });
   const clampFab=()=>{
     diagResize();
     applyModalInsets();

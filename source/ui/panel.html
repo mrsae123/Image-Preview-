@@ -115,6 +115,7 @@
       <button id="emon-iv-scan-chat" class="emon-iv-btn secondary" style="width:100%;margin-top:8px" data-i18n="runtime.scanChat">Scan this chat for images</button>
       <div class="emon-iv-help" data-i18n="runtime.scanChatHint">Looks through this chat's character card, persona, lorebooks and messages for image and GIF links. Nothing leaves your device while it scans.</div>
       <button id="emon-iv-page-btn" class="emon-iv-btn secondary" style="width:100%;margin-top:8px" data-i18n="runtime.pageBtn">Character page</button>
+      <button id="emon-iv-lib-btn" class="emon-iv-btn secondary" style="width:100%;margin-top:8px;display:none" data-i18n="runtime.libBtn" hidden>Character Library</button>
       <div id="emon-iv-status" class="emon-iv-status"></div>
       <div id="emon-iv-preview" class="emon-iv-preview">
         <img id="emon-iv-preview-img" alt="" />
@@ -212,6 +213,17 @@
         <div id="emon-iv-page-chars" class="emon-iv-page-chars"></div>
         <div id="emon-iv-page-body" class="emon-iv-page-body"></div>
         <div class="emon-iv-modal-row"><button id="emon-iv-page-close2" type="button" data-i18n="runtime.close">Close</button></div>
+      </div>
+    </div>
+
+    <div id="emon-iv-lib" class="emon-iv-modal" role="dialog" aria-modal="true" aria-labelledby="emon-iv-lib-title">
+      <div class="emon-iv-modal-card emon-iv-lib-card">
+        <div class="emon-iv-modal-head"><button id="emon-iv-lib-close" class="emon-iv-close" style="width:30px;height:30px;font-size:14px">×</button></div>
+        <div class="emon-iv-sheet-heading" id="emon-iv-lib-title" data-i18n="runtime.libTitle">Character Library</div>
+        <div class="emon-iv-lib-bar"><input id="emon-iv-lib-q" class="emon-iv-lib-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="80" data-i18n-placeholder="runtime.libSearch" placeholder="Search characters"><button id="emon-iv-lib-go" class="emon-iv-lib-go" type="button" data-i18n="runtime.libGo">Search</button></div>
+        <div class="emon-iv-lib-sub"><div id="emon-iv-lib-count" class="emon-iv-lib-count"></div><button id="emon-iv-lib-act" class="emon-iv-lib-act" type="button" hidden></button></div>
+        <div id="emon-iv-lib-list" class="emon-iv-lib-list"></div>
+        <div class="emon-iv-modal-row"><button id="emon-iv-lib-more" type="button" data-i18n="runtime.libMore" hidden>Show more</button><button id="emon-iv-lib-close2" type="button" data-i18n="runtime.close">Close</button></div>
       </div>
     </div>
 
