@@ -4,14 +4,14 @@
   "name": {
     "$t": "plugin.name"
   },
-  "version": "2.31.3",
+  "version": "3.1.1",
   "entry": "entry.js",
-  "author": "Emon",
+  "author": "Emon (silent000)",
   "description": {
     "$t": "plugin.description"
   },
   "releaseNotes": {
-    "$t": "releaseNotes.2_31_3"
+    "$t": "releaseNotes.3_1_1"
   },
   "localization": {
     "defaultLocale": "en",
@@ -150,6 +150,17 @@
           },
           "description": {
             "$t": "settings.characterStealthInfo"
+          },
+          "default": false
+        },
+        {
+          "key": "characterLibrary",
+          "type": "switch",
+          "label": {
+            "$t": "settings.characterLibrary"
+          },
+          "description": {
+            "$t": "settings.characterLibraryInfo"
           },
           "default": false
         },

@@ -1,3 +1,4 @@
+/* Image Preview — Copyright (c) 2026 silent000 (Emon) — MIT License (the LICENSE file in this package). Official releases come from Emon's own GitHub (mrsae123) and Tavo Hub account. */
 // Image Preview — plugin entry script.
 
 // Pulls image/GIF links out of an arbitrary blob of text or HTML, ignoring everything else:
@@ -101,7 +102,7 @@ function extractImageUrls(text) {
 // setting forces English or Bangla these copies (made from locales/*.json at build time) are used instead.
 // If either of these two texts changes in locales/*.json, regenerate this block too.
 /*ENTRY_TEXT_BEGIN*/
-const ENTRY_TEXT = {"en":{"runtime.panelNotReady":"Image Preview isn't ready yet. Open a chat (with Advanced Rendering on) and try again.","runtime.extractNone":"No image or GIF links found in that text."},"bn":{"runtime.panelNotReady":"Image Preview এখনও প্রস্তুত নয়। Advanced Rendering চালু রেখে একটি chat খুলে আবার চেষ্টা করুন।","runtime.extractNone":"ওই text-এ কোনো image বা GIF link পাওয়া যায়নি।"}};
+const ENTRY_TEXT = {"en":{"runtime.panelNotReady":"Image Preview isn't ready yet. Open a chat (with the Standard Renderer on, Legacy Renderer off) and try again.","runtime.extractNone":"No image or GIF links found in that text."},"bn":{"runtime.panelNotReady":"Image Preview এখনও প্রস্তুত নয়। Standard Renderer চালু (Legacy Renderer বন্ধ) রেখে একটি chat খুলে আবার চেষ্টা করুন।","runtime.extractNone":"ওই text-এ কোনো image বা GIF link পাওয়া যায়নি।"}};
 /*ENTRY_TEXT_END*/
 function entryText(key) {
   try {
