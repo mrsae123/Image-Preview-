@@ -8,7 +8,7 @@ Thanks for wanting to help. This project is small, personal, and community-minde
 - **Suggest an idea:** open an Issue describing what you want and why. Not every idea will fit the plugin's direction, but all are welcome to discuss.
 - **Fix or improve something:** fork the repo, make your change, and open a [Pull Request](../../pulls) against `main`.
 - **Translate:** copy `source/locales/en.json`, translate every value (never the keys), and open a Pull Request. Keep placeholders like `{name}` or `{n}` exactly as they are — they get filled in by the plugin at runtime.
-- **Make your own version:** you're free to fork and go your own way entirely, under the MIT License. Just keep the original copyright and license notice — that's the one requirement.
+- **Make your own version:** you're free to fork and go your own way entirely, under the MIT License. Just keep the original copyright and license notice — that's the one requirement. A changed copy is its own version, not an official release: see [`OFFICIAL.md`](OFFICIAL.md) for how to name it so nobody is misled.
 
 ## Project layout
 
@@ -17,6 +17,7 @@ source/
   manifest.json       Plugin manifest (id, version, settings schema, input and sidebar actions, etc.)
   entry.js             Plugin entry script — the input actions ("Extract images from text", "Preview a link") and the one sidebar action (Image Preview menu, which opens the menu that panel.html draws)
   icon.png             Plugin icon
+  LICENSE              A copy of the MIT License, so that every package carries the copyright and license notice
   ui/panel.html        The plugin's chat-page layout (HTML only)
   ui/styles.css        Its styles
   ui/panel.js          Its logic: everything the panel does
@@ -31,6 +32,18 @@ Almost the whole plugin lives in `ui/panel.js`, so it can get long — search fo
 One thing is duplicated on purpose: the image-link finder lives in both `entry.js` (`extractImageUrls`) and `ui/panel.js` (`findImageUrls`). If you change one, change the other the same way.
 
 The entry script and the panel talk through window events (`emon-iv-extract-results-v2`, `emon-iv-scan-chat-v2`, `emon-iv-open-recycle-v2`, `emon-iv-fab-reset-v2`, `emon-iv-character-page-v2`, `emon-iv-web-open-v2`). The panel also understands the older names without `-v2` (and blocks older copies of the panel from reacting to them), so keep that when you add a new event. `entry.js` sends them through `sendToPanel`, and the panel marks each one as handled (`preventDefault`); if nobody does, the person is told the panel isn't ready. Use `sendToPanel` for any new action.
+
+## How contributions are accepted
+
+- **Helping is welcome; it does not give authority.** Sending a suggestion, a patch, a translation or a changed copy of the plugin does not make you a co-creator, owner, maintainer, release publisher or decision-maker. Only silent000 (Emon) maintains Image Preview, reviews contributions, decides what is merged and publishes official releases.
+- **Nothing is merged unreviewed, and nothing is promised.** Emon may accept, change, rewrite or decline any contribution, and he may solve the same problem in his own way.
+- **Your confirmation.** When you open a Pull Request, or send code for inclusion in any other way, you confirm that:
+  1. you wrote it, or you have the right to share it;
+  2. you give it to the project under the MIT License, and you also allow silent000 (Emon) to include it in later versions of Image Preview under other license terms he may choose in the future (you keep the copyright in your own work);
+  3. you have told us about anything in it that came from someone else, or from a tool whose terms limit reuse, and under which license.
+  If you cannot confirm all three, please describe the problem and your idea instead of sending code.
+- **Whole builds are not contributions.** A zipped copy of the plugin or a changed `.tpg` cannot be reviewed line by line, so it is not accepted as a contribution. Please send a small, focused Pull Request instead. A changed build is a separate version of the plugin (see [`OFFICIAL.md`](OFFICIAL.md)).
+- **Credit.** Contributors may be thanked in a release note or in the changelog, at Emon's discretion. A thank-you is not authorship, co-ownership or maintainer status.
 
 ## Before opening a Pull Request
 
@@ -47,8 +60,8 @@ The entry script and the panel talk through window events (`emon-iv-extract-resu
 
 ## Packaging a `.tpg` for testing
 
-1. Make sure `manifest.json`, `entry.js`, `icon.png`, `ui/`, and `locales/` are all up to date.
-2. Zip those five items together (not the containing folder) into a `.tpg` file, with `manifest.json` at the root of the zip. If the manifest declares any `sidebar`, `input`, or `lastMessageAction`, its `entry` field must point to `entry.js` (or the package will fail to install). `ui/panel.html` loads `ui/lang.js` before `ui/panel.js`; a script the page names but the package lacks stops the whole panel from loading.
+1. Make sure `manifest.json`, `entry.js`, `icon.png`, `LICENSE`, `ui/`, and `locales/` are all up to date.
+2. Zip those six items together (not the containing folder) into a `.tpg` file, with `manifest.json` at the root of the zip. If the manifest declares any `sidebar`, `input`, or `lastMessageAction`, its `entry` field must point to `entry.js` (or the package will fail to install). `ui/panel.html` loads `ui/lang.js` before `ui/panel.js`; a script the page names but the package lacks stops the whole panel from loading.
 3. Install it in Tavo (or a backup chat) to test.
 
 If you change the version, update `version` in `manifest.json`, add a `releaseNotes.x_y_z` entry to both locale files (real line breaks, not the text `\n`) and remove the older ones (a package only describes its own release), point `releaseNotes` in the manifest to it, add the entry to `CHANGELOG.md`, and update the *Current Version* section of `README.md`.
@@ -59,4 +72,4 @@ Be kind. This is a hobby project maintained by one person in their spare time �
 
 ## Credits
 
-Image Preview was created and is maintained by **silent000 (Emon)**. See [`LICENSE`](LICENSE) for the terms under which you can use, modify, and share this project.
+Image Preview was created and is maintained by **silent000 (Emon)**. See [`LICENSE`](LICENSE) for the terms under which you can use, modify, and share this project, and [`OFFICIAL.md`](OFFICIAL.md) for what counts as an official release.

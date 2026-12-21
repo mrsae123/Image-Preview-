@@ -40,6 +40,14 @@ Image Preview lets you preview and pin images over your chat, read a character c
   - **Shortcut button (optional):** turn on **Character page shortcut button** in the plugin's settings for a small round button on the chat (🗿 unless you pick another icon) that opens the Character page in one tap, without opening the panel or the menu. Drag it anywhere; it remembers its place. Pick its icon (🗿 by default; 🌹, 🐥, 🎶 and more, or any emoji of your own) and whether it has a colored background in the monkey's pop-up. **Reset floating button position** moves it, and the floating button, back. **Character page button: Stealth Mode** keeps it invisible until you touch it, separately from the floating button's own Stealth Mode.
   - It reads the card on your device only when you open it, and never changes it. See *Privacy & Security* below.
 
+- 📚 **Character Library (beta, off by default)**
+  - Turn on **Character Library (beta)** in the plugin's settings; a **Character Library** button then appears in the panel. It opens at once and shows the characters of the open chat.
+  - To reach any other character in Tavo, type at least 3 letters of its name (2 for a name in another script) and tap **Search**. Tavo is asked once for the characters whose names start with what you typed; the first 200 are kept and 30 are shown at a time (**Show more**). Tap one to open its page; closing the page brings you back to the same results.
+  - Tavo's own name search matches letters exactly, capital letters included (as seen in tests on a phone), so type the name the way it is written (if nothing is found, a capital first letter on each word is tried once). **Search anywhere in names** finds words in the middle of a name, still with exact letters. Nothing corrects spelling mistakes.
+  - It never asks Tavo for the whole list of characters: Tavo cannot hand it over a page at a time, and asking for thousands at once froze Tavo in a test build.
+  - Card pictures load only while their row is near the screen, three at a time at most, and not while the list is moving.
+  - It only reads what is already in Tavo and never changes it. See *Privacy & Security* below.
+
 - 🌐 **Page view**
   - Look at a web page's pictures and words without leaving Tavo. Open it by tapping a link pill on the Character page, by pasting a link into the panel's link field and tapping 🌐 Page view, from the input's + menu (**Preview a link**), from the Image Preview menu (**Page view**), or by tapping Preview on a web-search result.
   - Tap a picture to see it full screen; tick the circle in its corner to select it, then **Save pictures** keeps them in Saved Previews. Recent pages are remembered.
@@ -86,6 +94,7 @@ Image Preview lets you preview and pin images over your chat, read a character c
   - Default image size and opacity.
   - Remember pinned images.
   - Character page shortcut button (off by default).
+  - Character Library (beta, off by default).
   - Stealth mode, chosen separately for the floating button and the Character page button.
   - Recycle Bin retention (7 or 30 days).
   - Languages: English and Bengali. Image Preview follows Tavo's language, or you can pick English or Bengali in the plugin's own settings, even when Tavo itself is not set to Bengali. Tavo's own menus and the names on the settings page always follow Tavo.
@@ -125,17 +134,18 @@ Image Preview lets you preview and pin images over your chat, read a character c
   - "Extract images from text" reads at most the first 300,000 characters, shows at most 200 links and ignores private-network links.
   - "Scan this chat for images" only runs when you tap it. It reads (never changes) the open chat's character card, persona, lorebooks and messages on your device, sends nothing anywhere, and keeps to the same limits and link rules. Plugin permissions: `file`, `network`, `variable`, `input` and `message`.
   - The Character page reads the open chat's card on your device only when you open it, changes nothing and sends nothing anywhere. Its text is drawn as plain elements — no scripts, no clickable links, and a card's styles are never copied as written (colours, backgrounds, borders and spacing are rebuilt from numbers and keywords within fixed limits; no background pictures, no positioning or animation, nothing that can cover the page or hide text; collapsible parts are rebuilt as plain collapsible elements, at most 80, with nothing of the card's markup copied) — and its pictures follow the same public-link rules and load only when you open the page (embedded pictures work too, but not SVG). The site hosting a picture sees your IP address, never a Referer.
+  - The **Character Library** (off until you switch it on) reads the open chat's characters (names and pictures) when it opens. A character that is not in the open chat is asked about only when you type a name and tap Search: Tavo hands over the cards whose names match, the plugin keeps just the name and picture address of the first 200 and drops the rest of those cards at once, and one whole card is read only when you tap it. It changes nothing, sends nothing anywhere and lets everything go when you close it. While a search is out it keeps a small mark in Tavo's variables (a random number and a time, no names) so that a freeze during it is noticed; the mark is removed when the search ends.
   - Page view downloads the page you ask for to a temporary file, reads it as inert text (nothing on it runs or loads: no scripts, styles, frames, ads or trackers), shows its words and pictures, and deletes the temporary file. It follows the same public-link rules and size limits. For Image Chest links, the picture list the page keeps inside itself is read the same way, as data that is never run. On a page with hardly any words and few pictures of its own, the JSON the page carries (a JSON block, JSON-LD, or a `window.__INITIAL_STATE__ = {...}` line) is read the same way, with limits (16 pieces, 3,000,000 characters, 40,000 values, 200 pictures kept), and every address in it follows the same link rules. The site hosting the page and its pictures sees your IP address.
   - The Storage manager only looks for Image Preview's own files and settings (recognised by name), shows what will go before every clean-up, asks for an extra tick before the Recycle Bin is emptied, and sends nothing anywhere.
   - When an image loads from the web, the site hosting it sees your IP address (that can't be avoided), but never a Referer.
-  - The **Diagnostics** section at the end of the Help guide shows a short log of screen sizes, pin positions, memory numbers, timings and, for the Character page, counts of how a card's page is built (never a link, a name or any text from the card or the chat). It lives in the page's memory. A short copy of its last lines is also kept in the page's browser storage on your device, so that if the page restarts the next one can show what the last one saw. Nothing is sent anywhere, and the log goes to your clipboard only when you tap Copy.
+  - The **Diagnostics** section at the end of the Help guide shows a short log of screen sizes, pin positions, memory numbers, timings and, for the Character page, counts of how a card's page is built (never a link, a name or any text from the card or the chat). It lives in the page's memory. A short copy of its last lines is also kept in the page's browser storage on your device, so that if the page restarts the next one can show what the last one saw. The note also keeps one 0/1 mark of whether that page said goodbye; if a page ended without it, the pins come back quietly. Nothing is sent anywhere, and the log goes to your clipboard only when you tap Copy.
   - Saving a card's own profile picture reads it from the app's own address inside Tavo (no internet is used), checks that it starts like a picture (a file over 25 MB is refused) and keeps a copy on your device. Nothing is sent anywhere. Saving to your device holds that picture in memory once while it is handed to Tavo's save sheet.
   - To bring pins back quietly after a page reload, the panel keeps a small note in the page's session storage: how many pins were on screen and a time. It holds no link, picture name or chat text and is never sent anywhere.
   - Found a problem? See [`SECURITY.md`](SECURITY.md).
 
 ## Installation
 
-> **Only install from this repository's Releases page** and compare the SHA-256 shown next to the file. A copy from anywhere else could have been changed.
+> **Only install from this repository's Releases page** (or Emon's own listing on Tavo Hub) and compare the SHA-256 shown next to the file. A copy from anywhere else could have been changed. What counts as official: [`OFFICIAL.md`](OFFICIAL.md).
 
 1. Download the latest `.tpg` package from the **[Releases](https://github.com/mrsae123/Image-Preview-/releases)** section.
 2. Open Tavo.
@@ -144,20 +154,21 @@ Image Preview lets you preview and pin images over your chat, read a character c
 5. Open a chat and use the floating Image Preview button.
 6. The first time, tick the box to agree to the short Terms of Use; then everything opens.
 
-Plugins need **Advanced Rendering** to be enabled for the chat.
+Plugins need Tavo's **Standard Renderer** (older Tavo versions call it **Advanced Rendering**). In newer Tavo it is on by default; just keep **Legacy Renderer** off.
 
 Updating from an older version? Close Tavo completely and open it again once, so no older copy of the plugin stays active.
 
 ## Current Version
 
-**v2.31.3**
+**v3.1.1**
 
 Highlights:
 
-- Fixed: **Pictures that link to a picture are shown again.** Clean view used to hide them as promos when the link was on Janitor's or Discord's own picture host.
-- Improved: **Designed cards fit the Character page better.** Tabs made of collapsible parts open at full width, a card's own headers keep their look, pictures with a width and rows with a minimum width sit side by side while they fit, avatars are cropped to their shape instead of stretched, and indented source no longer leaves blank gaps.
-- New: **Choose the Character page button's icon** (🗿 stays the default; 🌹 🐥 🎶 and more, or any emoji of your own) and whether it has a colored background, in the monkey's pop-up.
-- The ❔ Help guide says so, in English and Bengali.
+- New: **Character Library (beta, off by default).** Find a character by name and open its page; it never asks Tavo for the whole list of characters.
+- Improved: **Pinned pictures keep what they loaded when the panel starts again**, and come back quietly if the system cut the page off.
+- Fixed: **One tap on the floating button or the Character page button no longer sends a second, stray tap to the page that just opened.**
+- New: **A new icon**, and the package carries its license. See [`OFFICIAL.md`](OFFICIAL.md) for what counts as an official release.
+- Includes everything from the test builds v3.0.0 and v3.1.0, which were never released.
 
 See [`CHANGELOG.md`](CHANGELOG.md) or the [Releases](https://github.com/mrsae123/Image-Preview-/releases) page for the full history.
 
@@ -165,18 +176,22 @@ See [`CHANGELOG.md`](CHANGELOG.md) or the [Releases](https://github.com/mrsae123
 
 Image Preview was originally created as a personal Tavo plugin, and the source is open under the MIT License.
 
+Anyone may fork and change it under the MIT License; a changed copy is its own version, not an official release (see [`OFFICIAL.md`](OFFICIAL.md)).
+
 It is meant to stay **community-minded**. If I ever stop maintaining it for a long period, anyone is welcome to fix, modify, improve and extend it, as long as the original copyright and license notice are kept. See [`CONTRIBUTING.md`](CONTRIBUTING.md) if you'd like to help.
 
 ## Credits
 
-**Creator:** silent000 (Emon)
+**Creator and maintainer:** silent000 (Emon). He is the only maintainer, and official releases are the ones he publishes himself (see [`OFFICIAL.md`](OFFICIAL.md)). Helping with a bug report, an idea or a patch is welcome and is thanked, but it does not make anyone a co-creator, owner or maintainer.
 
-This project is made for **Tavo**.
+This project is made for **Tavo**. It is not made, owned or endorsed by Tavo.
 
 ## License
 
 Image Preview is released under the **MIT License**.
 
 You are free to use, modify, copy, and redistribute the project according to the terms of the MIT License.
+
+Copyright (c) 2026 silent000 (Emon). If you share or change Image Preview, keep the copyright and license notice (the `LICENSE` file; every official package carries a copy).
 
 See [`LICENSE`](LICENSE) for the full license text.
